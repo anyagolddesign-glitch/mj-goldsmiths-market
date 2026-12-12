@@ -1,0 +1,2521 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ตลาดนัด MJ Goldsmiths - เปิดพรีออเดอร์สินค้าภายในองค์กร</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Sarabun -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif'],
+                    },
+                    colors: {
+                        line: {
+                            green: '#06C755',
+                            dark: '#05B34C',
+                            light: '#E8F8EE'
+                        },
+                        mj: {
+                            gold: '#B8860B',
+                            goldBright: '#D4AF37',
+                            goldLight: '#FBF6E9',
+                            cream: '#FAF8F5',
+                            dark: '#2C2416'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #F5F2EB;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .bottom-sheet-enter {
+            animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased pb-24">
+
+    <!-- App Container (Mobile First Max Width) -->
+    <div id="app" class="max-w-md mx-auto min-h-screen bg-mj-cream shadow-xl relative overflow-x-hidden">
+        
+        <!-- Header -->
+        <header class="bg-gradient-to-br from-[#2C2416] via-[#46361A] to-[#8A6510] text-white pt-5 pb-6 px-4 rounded-b-3xl shadow-md sticky top-0 z-20 border-b border-amber-500/30">
+            <div class="flex justify-between items-center mb-3">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-11 h-11 bg-gradient-to-tr from-mj-gold to-mj-goldBright text-white rounded-2xl flex items-center justify-center text-xl shadow-inner border border-amber-200/40 shrink-0">
+                        <i class="fa-solid fa-gem"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg leading-tight tracking-wide text-amber-50">ตลาดนัด MJ Goldsmiths</h1>
+                        <p class="text-xs text-amber-200/90 flex items-center gap-1.5 mt-0.5">
+                            <span class="w-2 h-2 rounded-full bg-line-green animate-pulse inline-block"></span>
+                            เปิดพรีออเดอร์ & ซื้อขายภายในองค์กร
+                        </p>
+                    </div>
+                </div>
+                <button onclick="openProfileModal()" class="bg-white/15 hover:bg-white/25 active:scale-95 transition px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 backdrop-blur-sm border border-amber-300/30 text-amber-50 shrink-0">
+                    <i class="fa-solid fa-id-badge text-mj-goldBright"></i>
+                    <span id="headerUserBadge" class="max-w-[90px] truncate">ตั้งค่าชื่อฉัน</span>
+                </button>
+            </div>
+
+            <!-- Admin Active Banner (Shown when logged in as Admin) -->
+            <div id="adminActiveBar" class="hidden mb-2.5 bg-amber-400/15 backdrop-blur-md text-amber-200 px-3 py-1.5 rounded-xl text-xs flex justify-between items-center border border-amber-400/50 shadow-sm">
+                <span class="flex items-center gap-1.5 font-semibold">
+                    <i class="fa-solid fa-crown text-mj-goldBright"></i> โหมด Super Admin เปิดใช้งาน
+                </span>
+                <button onclick="openAdminDashboard()" class="bg-mj-goldBright text-mj-dark font-bold px-2.5 py-0.5 rounded-lg text-[11px] active:scale-95 shadow-xs">
+                    ศูนย์ควบคุม
+                </button>
+            </div>
+
+            <!-- Search Bar (Only visible on Home tab) -->
+            <div id="searchContainer" class="relative mt-2">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                <input type="text" id="searchInput" oninput="renderProducts()" placeholder="ค้นหาของกิน, ขนม, ชื่อเพื่อนพนักงาน, แผนก..." 
+                    class="w-full pl-9 pr-4 py-2.5 bg-white text-gray-800 rounded-2xl text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-mj-goldBright placeholder-gray-400">
+            </div>
+        </header>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden transition-all duration-300 w-11/12 max-w-sm">
+            <div class="bg-mj-dark/95 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-sm backdrop-blur-md border border-amber-500/30">
+                <i id="toastIcon" class="fa-solid fa-circle-check text-line-green text-lg"></i>
+                <span id="toastMessage" class="font-medium">บันทึกสำเร็จ</span>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 1: HOME (MARKETPLACE) ==================== -->
+        <main id="tab-home" class="px-4 pt-4">
+            <!-- Filter Pills -->
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-3">
+                <button onclick="setFilter('all')" id="filter-all" class="filter-btn active px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-mj-gold text-white shadow-sm transition">
+                    ทั้งหมด
+                </button>
+                <button onclick="setFilter('open')" id="filter-open" class="filter-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-white text-gray-600 border border-amber-200/70 hover:bg-mj-goldLight transition">
+                    🟢 กำลังเปิดจอง
+                </button>
+                <button onclick="setFilter('food')" id="filter-food" class="filter-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-white text-gray-600 border border-amber-200/70 hover:bg-mj-goldLight transition">
+                    🍱 อาหาร/ข้าวกล่อง
+                </button>
+                <button onclick="setFilter('snack')" id="filter-snack" class="filter-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-white text-gray-600 border border-amber-200/70 hover:bg-mj-goldLight transition">
+                    🥐 ขนม/เครื่องดื่ม
+                </button>
+                <button onclick="setFilter('other')" id="filter-other" class="filter-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-white text-gray-600 border border-amber-200/70 hover:bg-mj-goldLight transition">
+                    🛍️ ของใช้/อื่นๆ
+                </button>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="py-12 text-center">
+                <div class="inline-block w-8 h-8 border-4 border-mj-gold border-t-transparent rounded-full animate-spin mb-2"></div>
+                <p class="text-sm text-gray-500">กำลังโหลดรายการตลาดนัด MJ Goldsmiths...</p>
+            </div>
+
+            <!-- Product List -->
+            <div id="productList" class="space-y-4 pb-6 hidden">
+                <!-- Cards injected here -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden py-12 text-center bg-white rounded-3xl p-6 border border-amber-100 shadow-sm mt-2">
+                <div class="text-5xl mb-3">🧺</div>
+                <h3 class="font-bold text-gray-800 text-base">ยังไม่มีรายการสินค้าในหมวดนี้</h3>
+                <p class="text-xs text-gray-500 mt-1 mb-4">ลองเปลี่ยนตัวกรอง หรือกดปุ่ม "+ ลงขาย" ด้านล่างเพื่อเปิดพรีออเดอร์ใน MJ Goldsmiths!</p>
+                <button onclick="openCreateModal()" class="bg-mj-gold text-white px-5 py-2.5 rounded-full text-sm font-semibold shadow-md active:scale-95 transition">
+                    <i class="fa-solid fa-plus mr-1"></i> เปิดพรีออเดอร์เลย
+                </button>
+            </div>
+        </main>
+
+        <!-- ==================== TAB 2: MY ORDERS & MY SHOPS ==================== -->
+        <main id="tab-orders" class="px-4 pt-4 hidden">
+            <!-- Sub-tabs -->
+            <div class="grid grid-cols-2 gap-2 bg-amber-100/70 p-1 rounded-2xl mb-4 border border-amber-200/50">
+                <button onclick="switchSubTab('bought')" id="subtab-bought" class="py-2 rounded-xl text-xs font-bold bg-white text-mj-gold shadow-sm transition">
+                    🛍️ ที่ฉันสั่งจอง (<span id="myOrdersCount">0</span>)
+                </button>
+                <button onclick="switchSubTab('selling')" id="subtab-selling" class="py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-800 transition">
+                    🏪 ร้านที่ฉันเปิดขาย (<span id="myShopsCount">0</span>)
+                </button>
+            </div>
+
+            <!-- Sub-tab 1: My Bought Orders -->
+            <div id="view-bought" class="space-y-3 pb-6">
+                <div class="bg-mj-goldLight border border-amber-200 rounded-2xl p-3 flex justify-between items-center">
+                    <div class="text-xs">
+                        <span class="text-gray-500">แสดงรายการจองของพนักงาน:</span>
+                        <div id="currentBuyerInfo" class="font-bold text-mj-dark text-sm mt-0.5">ยังไม่ได้ระบุชื่อ</div>
+                    </div>
+                    <button onclick="openProfileModal()" class="text-xs bg-white text-mj-gold border border-amber-300 px-3 py-1.5 rounded-xl font-semibold shadow-2xs active:scale-95">
+                        แก้ไขโปรไฟล์
+                    </button>
+                </div>
+
+                <div id="myOrdersList" class="space-y-3">
+                    <!-- Injected here -->
+                </div>
+            </div>
+
+            <!-- Sub-tab 2: My Selling Items -->
+            <div id="view-selling" class="space-y-3 pb-6 hidden">
+                <div class="bg-line-light border border-green-200 rounded-2xl p-3 flex justify-between items-center">
+                    <div class="text-xs text-gray-700">
+                        <p class="font-bold text-line-dark">จัดการออเดอร์สำหรับผู้ขาย</p>
+                        <p class="text-[11px] text-gray-500 mt-0.5">กดที่รายการเพื่อดูรายชื่อคนจอง หรือคัดลอกส่งเข้ากลุ่ม LINE</p>
+                    </div>
+                    <button onclick="openCreateModal()" class="bg-line-green text-white px-3 py-2 rounded-xl text-xs font-semibold shadow-sm active:scale-95 whitespace-nowrap">
+                        + ลงขายเพิ่ม
+                    </button>
+                </div>
+
+                <div id="myShopsList" class="space-y-3">
+                    <!-- Injected here -->
+                </div>
+            </div>
+        </main>
+
+        <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-amber-100 px-6 py-2 flex justify-around items-center z-30 shadow-[0_-4px_20px_rgba(44,36,22,0.06)] rounded-t-3xl">
+            <button onclick="switchMainTab('home')" id="nav-home" class="flex flex-col items-center justify-center py-1 text-mj-gold w-24 transition">
+                <i class="fa-solid fa-store text-xl mb-1"></i>
+                <span class="text-[11px] font-bold">ตลาดนัด MJ</span>
+            </button>
+
+            <!-- Floating Action Button (Create Pre-order) -->
+            <button onclick="openCreateModal()" class="relative -top-5 bg-gradient-to-tr from-mj-gold to-mj-goldBright text-white w-14 h-14 rounded-full shadow-lg shadow-amber-600/30 flex flex-col items-center justify-center active:scale-90 transition border-4 border-white">
+                <i class="fa-solid fa-plus text-xl"></i>
+            </button>
+
+            <button onclick="switchMainTab('orders')" id="nav-orders" class="flex flex-col items-center justify-center py-1 text-gray-400 hover:text-gray-600 w-24 transition relative">
+                <i class="fa-solid fa-clipboard-list text-xl mb-1"></i>
+                <span class="text-[11px] font-semibold">ออเดอร์/ร้านฉัน</span>
+                <span id="navBadge" class="hidden absolute top-0 right-5 w-2.5 h-2.5 bg-line-green rounded-full border-2 border-white"></span>
+            </button>
+        </nav>
+
+        <!-- ==================== MODAL 1: PRE-ORDER (BUY) ==================== -->
+        <div id="orderModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-end justify-center">
+            <div class="bg-white w-full max-w-md rounded-t-3xl p-5 bottom-sheet-enter max-h-[90vh] overflow-y-auto">
+                <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-4"></div>
+                
+                <!-- Product Summary Header -->
+                <div class="flex gap-3 items-start pb-4 border-b border-gray-100">
+                    <div id="orderModalIcon" class="w-14 h-14 rounded-2xl bg-mj-goldLight flex items-center justify-center text-3xl shrink-0 border border-amber-200/70">
+                        🍱
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <span id="orderModalPickup" class="inline-block text-[11px] font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-md mb-1">
+                            📅 รับของ: พรุ่งนี้ 12:00 น.
+                        </span>
+                        <h3 id="orderModalTitle" class="font-bold text-gray-900 text-base leading-snug">ชื่อสินค้า</h3>
+                        <p class="text-mj-gold font-extrabold text-lg mt-0.5"><span id="orderModalPrice">0</span> ฿ <span class="text-xs font-normal text-gray-400">/ ชิ้น</span></p>
+                    </div>
+                    <button onclick="closeModal('orderModal')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Order Form -->
+                <form id="orderForm" onsubmit="submitOrder(event)" class="mt-4 space-y-4">
+                    <input type="hidden" id="orderProductId">
+                    
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">ชื่อ-ชื่อเล่น ผู้สั่ง <span class="text-red-500">*</span></label>
+                            <input type="text" id="buyerName" required placeholder="เช่น ช่างเอก" 
+                                class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-mj-gold focus:bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">แผนก <span class="text-red-500">*</span></label>
+                            <select id="buyerDept" required class="dept-select w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-mj-gold focus:bg-white">
+                                <option value="">-- เลือกแผนก --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Quantity Selector -->
+                    <div class="bg-mj-cream p-3.5 rounded-2xl border border-amber-200/60 flex justify-between items-center">
+                        <div>
+                            <span class="block text-xs font-bold text-gray-700">จำนวนที่สั่งจอง</span>
+                            <span id="orderStockHint" class="text-[11px] text-gray-500">สั่งได้ไม่จำกัด</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <button type="button" onclick="adjustQty(-1)" class="w-9 h-9 rounded-xl bg-white border border-gray-200 text-gray-700 font-bold text-lg shadow-2xs active:scale-90 flex items-center justify-center">-</button>
+                            <span id="orderQtyDisplay" class="font-bold text-lg w-6 text-center">1</span>
+                            <button type="button" onclick="adjustQty(1)" class="w-9 h-9 rounded-xl bg-line-green text-white font-bold text-lg shadow-2xs active:scale-90 flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">หมายเหตุถึงคนขาย (ถ้ามี)</label>
+                        <input type="text" id="buyerNote" placeholder="เช่น ไม่ใส่ผัก, หวานน้อย, ฝากไว้ป้อมยาม" 
+                            class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-mj-gold focus:bg-white">
+                    </div>
+
+                    <!-- Total & Submit -->
+                    <div class="pt-2">
+                        <div class="flex justify-between items-center mb-3 px-1">
+                            <span class="text-sm text-gray-600 font-semibold">ยอดรวมที่ต้องชำระ:</span>
+                            <span class="text-xl font-extrabold text-line-green"><span id="orderTotalDisplay">0</span> บาท</span>
+                        </div>
+                        <button type="submit" id="submitOrderBtn" class="w-full py-3.5 bg-line-green hover:bg-line-dark text-white font-bold rounded-2xl shadow-lg shadow-green-500/30 active:scale-[0.98] transition text-base flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-check-circle"></i> ยืนยันการสั่งจอง
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 2: CREATE PRE-ORDER (SELL) ==================== -->
+        <div id="createModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-end justify-center">
+            <div class="bg-white w-full max-w-md rounded-t-3xl p-5 bottom-sheet-enter max-h-[92vh] overflow-y-auto">
+                <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-3"></div>
+                <div class="flex justify-between items-center pb-3 border-b border-gray-100">
+                    <h3 class="font-bold text-lg text-mj-dark flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-mj-gold text-white flex items-center justify-center text-sm"><i class="fa-solid fa-bullhorn"></i></span>
+                        เปิดพรีออเดอร์ / ลงขาย
+                    </h3>
+                    <button onclick="closeModal('createModal')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <form id="createForm" onsubmit="submitNewProduct(event)" class="mt-4 space-y-3.5">
+                    <!-- Category Icon Selector -->
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1.5">หมวดหมู่สินค้า</label>
+                        <div class="grid grid-cols-5 gap-2" id="categorySelector">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="prodCategory" value="food|🍱" checked class="peer sr-only">
+                                <div class="p-2 rounded-xl border border-gray-200 text-center peer-checked:border-mj-gold peer-checked:bg-mj-goldLight transition">
+                                    <div class="text-xl">🍱</div>
+                                    <div class="text-[10px] font-semibold mt-0.5">อาหาร</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="prodCategory" value="snack|🥐" class="peer sr-only">
+                                <div class="p-2 rounded-xl border border-gray-200 text-center peer-checked:border-mj-gold peer-checked:bg-mj-goldLight transition">
+                                    <div class="text-xl">🥐</div>
+                                    <div class="text-[10px] font-semibold mt-0.5">ขนม</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="prodCategory" value="snack|🧋" class="peer sr-only">
+                                <div class="p-2 rounded-xl border border-gray-200 text-center peer-checked:border-mj-gold peer-checked:bg-mj-goldLight transition">
+                                    <div class="text-xl">🧋</div>
+                                    <div class="text-[10px] font-semibold mt-0.5">เครื่องดื่ม</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="prodCategory" value="food|🥭" class="peer sr-only">
+                                <div class="p-2 rounded-xl border border-gray-200 text-center peer-checked:border-mj-gold peer-checked:bg-mj-goldLight transition">
+                                    <div class="text-xl">🥭</div>
+                                    <div class="text-[10px] font-semibold mt-0.5">ผลไม้</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="prodCategory" value="other|🛍️" class="peer sr-only">
+                                <div class="p-2 rounded-xl border border-gray-200 text-center peer-checked:border-mj-gold peer-checked:bg-mj-goldLight transition">
+                                    <div class="text-xl">🛍️</div>
+                                    <div class="text-[10px] font-semibold mt-0.5">ของใช้</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">ชื่อสินค้า <span class="text-red-500">*</span></label>
+                        <input type="text" id="prodTitle" required placeholder="เช่น ข้าวหมูทอดกระเทียม, เครปเย็นไส้ทะลัก" 
+                            class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-mj-gold focus:bg-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">รายละเอียดเพิ่มเติม</label>
+                        <textarea id="prodDesc" rows="2" placeholder="บอกจุดเด่น เช่น แถมน้ำจิ้มแจ่ว, สั่ง 3 กล่องส่งฟรีถึงแผนก" 
+                            class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-mj-gold focus:bg-white"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">ราคาต่อชิ้น (บาท) <span class="text-red-500">*</span></label>
+                            <input type="number" id="prodPrice" required min="1" placeholder="50" 
+                                class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-mj-gold focus:bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">จำนวนที่รับจอง (ชิ้น)</label>
+                            <input type="number" id="prodMaxQty" min="1" placeholder="เว้นว่าง = ไม่จำกัด" 
+                                class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-mj-gold focus:bg-white">
+                        </div>
+                    </div>
+
+                    <!-- Pickup Date & Location -->
+                    <div class="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-100 space-y-3">
+                        <div class="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
+                            <i class="fa-regular fa-calendar-check"></i> นัดรับสินค้า
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-gray-600 mb-1">วันที่รับสินค้า <span class="text-red-500">*</span></label>
+                                <input type="date" id="prodPickupDate" required 
+                                    class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-line-green">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-gray-600 mb-1">เวลา / จุดนัดรับ <span class="text-red-500">*</span></label>
+                                <input type="text" id="prodPickupPlace" required placeholder="เช่น 12:00 หน้าโรงอาหาร" 
+                                    class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-line-green">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Seller Info -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">ชื่อผู้ขาย <span class="text-red-500">*</span></label>
+                            <input type="text" id="sellerName" required placeholder="เช่น พี่แอน" 
+                                class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-mj-gold focus:bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">แผนกผู้ขาย <span class="text-red-500">*</span></label>
+                            <select id="sellerDept" required class="dept-select w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-mj-gold focus:bg-white">
+                                <option value="">-- เลือกแผนก --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">เบอร์ภายใน / LINE ID</label>
+                            <input type="text" id="sellerContact" placeholder="เช่น ต่อ 104 หรือ @ann" 
+                                class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-mj-gold focus:bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">ตั้งรหัส PIN (4 หลัก) <span class="text-red-500">*</span></label>
+                            <input type="tel" id="sellerPin" required maxlength="4" pattern="[0-9]{4}" placeholder="เช่น 1234" 
+                                class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-mj-gold focus:bg-white tracking-widest text-center font-bold">
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submitCreateBtn" class="w-full py-3.5 bg-gradient-to-r from-mj-gold to-mj-goldBright text-white font-bold rounded-2xl shadow-lg shadow-amber-600/30 active:scale-[0.98] transition text-base mt-2">
+                        ✨ โพสต์เปิดพรีออเดอร์เลย
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 3: SELLER ORDER MANAGEMENT ==================== -->
+        <div id="manageModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-end justify-center">
+            <div class="bg-white w-full max-w-md rounded-t-3xl p-5 bottom-sheet-enter max-h-[92vh] flex flex-col">
+                <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-3 shrink-0"></div>
+                
+                <!-- Header -->
+                <div class="flex justify-between items-start pb-3 border-b border-gray-100 shrink-0">
+                    <div>
+                        <span class="text-[11px] font-bold text-mj-gold bg-mj-goldLight px-2.5 py-0.5 rounded-md border border-amber-200/70">จัดการรายการสั่งจอง</span>
+                        <h3 id="manageTitle" class="font-bold text-lg text-gray-800 mt-1">ชื่อสินค้า</h3>
+                        <p id="managePickup" class="text-xs text-gray-500">📅 รับของ: -</p>
+                    </div>
+                    <button onclick="closeModal('manageModal')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Summary Stats -->
+                <div class="grid grid-cols-3 gap-2 my-3 shrink-0">
+                    <div class="bg-gray-50 p-2.5 rounded-2xl text-center border border-gray-100">
+                        <div class="text-[11px] text-gray-500">ยอดจองรวม</div>
+                        <div class="font-bold text-base text-gray-800"><span id="manageTotalQty">0</span> ชิ้น</div>
+                    </div>
+                    <div class="bg-emerald-50 p-2.5 rounded-2xl text-center border border-emerald-100">
+                        <div class="text-[11px] text-emerald-700">ยอดเงินรวม</div>
+                        <div class="font-bold text-base text-line-green"><span id="manageTotalAmount">0</span> ฿</div>
+                    </div>
+                    <div class="bg-mj-goldLight p-2.5 rounded-2xl text-center border border-amber-200/70">
+                        <div class="text-[11px] text-mj-gold">รับของแล้ว</div>
+                        <div class="font-bold text-base text-mj-dark"><span id="managePaidCount">0</span>/<span id="manageOrderCount">0</span></div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons (Copy to LINE & Toggle Status & Delete) -->
+                <div class="flex gap-2 mb-3 shrink-0">
+                    <button onclick="copyLineSummary()" class="flex-1 bg-line-green hover:bg-line-dark text-white py-2.5 px-3 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">
+                        <i class="fa-brands fa-line text-base"></i> คัดลอกสรุปส่งเข้ากลุ่ม LINE
+                    </button>
+                    <button onclick="toggleProductStatus()" id="toggleStatusBtn" class="bg-gray-100 hover:bg-gray-200 text-gray-700 py-2.5 px-3 rounded-xl text-xs font-bold active:scale-95 transition">
+                        ปิดรับจอง
+                    </button>
+                    <button onclick="deleteCurrentProduct()" title="ลบโพสต์นี้" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 py-2.5 px-3 rounded-xl text-xs font-bold active:scale-95 transition">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+
+                <!-- Filter by Dept in Manage Modal -->
+                <div class="flex justify-between items-center mb-2 shrink-0">
+                    <span class="text-xs font-bold text-gray-600">รายชื่อผู้สั่งจอง (ติ๊กเพื่อเช็คชื่อรับของ)</span>
+                    <select id="manageDeptFilter" onchange="renderManageOrdersList()" class="text-xs bg-gray-50 border border-gray-200 rounded-lg px-2 py-1">
+                        <option value="all">ทุกแผนก</option>
+                    </select>
+                </div>
+
+                <!-- Orders List (Scrollable) -->
+                <div id="manageOrdersContainer" class="flex-1 overflow-y-auto space-y-2 pr-1 pb-4 min-h-[150px]">
+                    <!-- Buyer rows injected here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 4: PIN VERIFICATION ==================== -->
+        <div id="pinModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-xs rounded-3xl p-6 text-center shadow-2xl">
+                <div class="w-12 h-12 bg-mj-goldLight text-mj-gold rounded-full flex items-center justify-center mx-auto mb-3 text-xl border border-amber-200">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h3 class="font-bold text-gray-800 text-base">ใส่รหัส PIN ผู้ขาย</h3>
+                <p class="text-xs text-gray-500 mt-1 mb-4">กรอกรหัส 4 หลักที่ตั้งไว้ตอนลงขายเพื่อจัดการออเดอร์</p>
+                
+                <input type="tel" id="verifyPinInput" maxlength="4" placeholder="••••" 
+                    class="w-full text-center text-2xl tracking-[0.5em] font-bold py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:border-mj-gold mb-4">
+                
+                <div class="flex gap-2">
+                    <button onclick="closeModal('pinModal')" class="flex-1 py-2.5 bg-gray-100 text-gray-600 rounded-xl text-sm font-semibold">ยกเลิก</button>
+                    <button onclick="verifyPinAction()" class="flex-1 py-2.5 bg-mj-gold text-white rounded-xl text-sm font-bold shadow-md">ยืนยัน</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 5: USER PROFILE SETTINGS ==================== -->
+        <div id="profileModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="font-bold text-mj-dark text-base flex items-center gap-2">
+                        <i class="fa-solid fa-id-card text-mj-gold"></i> ข้อมูลพนักงาน MJ Goldsmiths
+                    </h3>
+                    <button onclick="closeModal('profileModal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <p class="text-xs text-gray-500 mb-4">ลงทะเบียนชื่อ-นามสกุล และแผนกเพื่อเข้าใช้งานตลาดนัด MJ Goldsmiths</p>
+                
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">ชื่อ-นามสกุล และชื่อเล่น <span class="text-red-500">*</span></label>
+                        <input type="text" id="profName" placeholder="เช่น นายสมชาย ใจดี (ชาย)" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">แผนก <span class="text-red-500">*</span></label>
+                        <select id="profDept" class="dept-select w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm">
+                            <option value="">-- เลือกแผนก --</option>
+                        </select>
+                    </div>
+                    <button onclick="saveUserProfile()" class="w-full py-3 bg-line-green text-white font-bold rounded-xl shadow-md mt-2 text-sm active:scale-95 transition">
+                        บันทึกข้อมูลพนักงาน
+                    </button>
+                </div>
+
+                <!-- Admin Entry Point -->
+                <div class="mt-5 pt-4 border-t border-gray-100 flex justify-between items-center">
+                    <span class="text-[11px] text-gray-400">สำหรับผู้ดูแลระบบเท่านั้น</span>
+                    <button onclick="handleAdminEntry()" class="text-xs font-bold text-mj-dark hover:text-mj-gold bg-mj-goldLight hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-crown text-mj-gold"></i> ผู้ดูแลระบบ (Admin)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 6: EMPLOYEE ONBOARDING GATE ==================== -->
+        <div id="onboardingModal" class="fixed inset-0 bg-mj-dark/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl border-t-4 border-mj-goldBright">
+                <div class="w-14 h-14 bg-gradient-to-tr from-mj-gold to-mj-goldBright text-white rounded-2xl flex items-center justify-center mx-auto mb-3 text-2xl shadow-md">
+                    <i class="fa-solid fa-gem"></i>
+                </div>
+                <h3 class="font-extrabold text-mj-dark text-lg text-center">ตลาดนัด MJ Goldsmiths</h3>
+                <p class="text-xs text-gray-500 text-center mt-1 mb-4">กรุณาระบุชื่อและแผนกจริงของคุณ เพื่อเข้าใช้งานระบบพรีออเดอร์เฉพาะพนักงานในองค์กร</p>
+                
+                <form onsubmit="submitOnboarding(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">ชื่อ-นามสกุล (ชื่อเล่น) <span class="text-red-500">*</span></label>
+                        <input type="text" id="onboardName" required placeholder="เช่น นางสาวสมหญิง รักงาน (หญิง)" 
+                            class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-mj-gold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">แผนก <span class="text-red-500">*</span></label>
+                        <select id="onboardDept" required class="dept-select w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-mj-gold">
+                            <option value="">-- เลือกแผนกของคุณ --</option>
+                        </select>
+                    </div>
+                    <div id="onboardInviteBox" class="hidden bg-mj-goldLight p-3 rounded-2xl border border-amber-300">
+                        <label class="block text-xs font-bold text-mj-dark mb-1"><i class="fa-solid fa-key text-mj-gold"></i> รหัสผ่านเข้ากลุ่มโรงงาน (Passcode) <span class="text-red-500">*</span></label>
+                        <input type="text" id="onboardInviteCode" placeholder="สอบถามรหัสจากแอดมินกลุ่ม LINE" 
+                            class="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl text-sm text-center font-bold tracking-wider uppercase">
+                    </div>
+                    <button type="submit" class="w-full py-3.5 bg-line-green hover:bg-line-dark text-white font-bold rounded-2xl shadow-lg shadow-green-500/30 active:scale-95 transition text-sm mt-2">
+                        เข้าสู่ตลาดนัด MJ Goldsmiths
+                    </button>
+                </form>
+
+                <div class="mt-4 pt-3 border-t border-gray-100 text-center">
+                    <button onclick="handleAdminEntry()" class="text-[11px] text-gray-400 hover:text-mj-gold underline">
+                        เข้าสู่ระบบในฐานะผู้ดูแลระบบ (Admin)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 7: KICKED / SUSPENDED SCREEN ==================== -->
+        <div id="kickedModal" class="fixed inset-0 bg-red-950/90 backdrop-blur-md z-50 hidden flex items-center justify-center p-5">
+            <div class="bg-white w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl border-t-8 border-red-500">
+                <div class="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl">
+                    <i class="fa-solid fa-user-slash"></i>
+                </div>
+                <h3 class="font-bold text-gray-900 text-lg">บัญชีของคุณถูกระงับสิทธิ์</h3>
+                <p id="kickedUserNameDisplay" class="text-xs font-bold text-red-600 mt-1"></p>
+                <p class="text-xs text-gray-600 mt-2 leading-relaxed bg-gray-50 p-3 rounded-2xl border border-gray-100">
+                    ผู้ดูแลระบบ <strong>ตลาดนัด MJ Goldsmiths</strong> ได้นำรายชื่อของคุณออกจากกลุ่มแล้ว (เนื่องจากพ้นสภาพพนักงานหรือสิ้นสุดสิทธิ์การใช้งาน) คุณไม่สามารถสั่งจองหรือลงขายสินค้าได้อีก
+                </p>
+                <p class="text-[11px] text-gray-400 mt-3 mb-4">หากเป็นความเข้าใจผิด กรุณาติดต่อผู้ดูแลระบบกลุ่ม LINE องค์กร</p>
+                
+                <button onclick="handleAdminEntry()" class="text-[11px] text-gray-400 hover:text-gray-600 underline">
+                    เข้าสู่โหมด Admin (สำหรับผู้ดูแลระบบ)
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 8: ADMIN LOGIN ==================== -->
+        <div id="adminLoginModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-xs rounded-3xl p-6 text-center shadow-2xl border-t-4 border-mj-goldBright">
+                <div class="w-14 h-14 bg-mj-dark text-mj-goldBright rounded-2xl flex items-center justify-center mx-auto mb-3 text-2xl shadow-md">
+                    <i class="fa-solid fa-crown"></i>
+                </div>
+                <h3 class="font-bold text-mj-dark text-base">เข้าสู่ระบบ Super Admin</h3>
+                <p class="text-xs text-gray-500 mt-1 mb-4">กรอกรหัสผ่าน Master PIN เพื่อจัดการสมาชิก แผนก และโพสต์ทั้งหมด (รหัสเริ่มต้น: 999999)</p>
+                
+                <input type="password" inputmode="numeric" id="adminPinInput" maxlength="8" placeholder="••••••" 
+                    class="w-full text-center text-2xl tracking-[0.4em] font-bold py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:border-mj-gold mb-4">
+                
+                <div class="flex gap-2">
+                    <button onclick="closeModal('adminLoginModal')" class="flex-1 py-2.5 bg-gray-100 text-gray-600 rounded-xl text-sm font-semibold">ยกเลิก</button>
+                    <button onclick="submitAdminLogin()" class="flex-1 py-2.5 bg-mj-dark text-mj-goldBright rounded-xl text-sm font-bold shadow-md">เข้าสู่ระบบ</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 9: SUPER ADMIN DASHBOARD ==================== -->
+        <div id="adminDashboardModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-end justify-center">
+            <div class="bg-white w-full max-w-md rounded-t-3xl p-5 bottom-sheet-enter h-[92vh] flex flex-col">
+                <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-3 shrink-0"></div>
+                
+                <!-- Admin Header -->
+                <div class="flex justify-between items-center pb-3 border-b border-gray-100 shrink-0">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-mj-dark text-mj-goldBright flex items-center justify-center text-base shadow-xs">
+                            <i class="fa-solid fa-crown"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-base text-mj-dark">ศูนย์ควบคุม MJ Goldsmiths</h3>
+                            <p class="text-[11px] text-gray-500">สมาชิก <span id="admHeaderQuota" class="font-bold text-mj-gold">0 / 200</span> คน • เตะคนลาออก • จัดการแผนก</p>
+                        </div>
+                    </div>
+                    <button onclick="closeModal('adminDashboardModal')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Admin Navigation Tabs (4 Tabs) -->
+                <div class="grid grid-cols-4 gap-1 bg-gray-100 p-1 rounded-2xl my-3 shrink-0">
+                    <button onclick="switchAdminTab('members')" id="admtab-members" class="py-2 rounded-xl text-[11px] font-bold bg-white text-mj-dark shadow-2xs transition">
+                        👥 สมาชิก (<span id="admMemberCount">0</span>)
+                    </button>
+                    <button onclick="switchAdminTab('depts')" id="admtab-depts" class="py-2 rounded-xl text-[11px] font-semibold text-gray-500 hover:text-gray-800 transition">
+                        🏢 แผนก (<span id="admDeptCount">0</span>)
+                    </button>
+                    <button onclick="switchAdminTab('posts')" id="admtab-posts" class="py-2 rounded-xl text-[11px] font-semibold text-gray-500 hover:text-gray-800 transition">
+                        🏪 โพสต์ (<span id="admPostCount">0</span>)
+                    </button>
+                    <button onclick="switchAdminTab('settings')" id="admtab-settings" class="py-2 rounded-xl text-[11px] font-semibold text-gray-500 hover:text-gray-800 transition">
+                        ⚙️ ตั้งค่า
+                    </button>
+                </div>
+
+                <!-- ADMIN TAB 1: MEMBERS MANAGEMENT -->
+                <div id="admview-members" class="flex-1 flex flex-col min-h-0">
+                    <!-- Search & Dept/Status Filter -->
+                    <div class="flex gap-1.5 mb-2 shrink-0">
+                        <div class="relative flex-1">
+                            <i class="fa-solid fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                            <input type="text" id="admMemberSearch" oninput="renderAdminMembers()" placeholder="ค้นหาชื่อพนักงาน..." 
+                                class="w-full pl-7 pr-2.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-mj-gold">
+                        </div>
+                        <select id="admMemberDeptFilter" onchange="renderAdminMembers()" class="w-28 bg-gray-50 border border-gray-200 rounded-xl px-2 py-2 text-xs">
+                            <option value="all">ทุกแผนก</option>
+                        </select>
+                        <select id="admMemberStatusFilter" onchange="renderAdminMembers()" class="w-24 bg-gray-50 border border-gray-200 rounded-xl px-2 py-2 text-xs">
+                            <option value="all">ทั้งหมด</option>
+                            <option value="active">🟢 ปกติ</option>
+                            <option value="kicked">🔴 ถูกเตะ</option>
+                        </select>
+                    </div>
+
+                    <!-- Quick Add Employee Bar -->
+                    <div class="bg-mj-goldLight/80 p-2.5 rounded-2xl border border-amber-200 mb-3 shrink-0">
+                        <div class="text-[11px] font-bold text-mj-dark mb-1.5">+ เพิ่มรายชื่อพนักงานล่วงหน้า</div>
+                        <div class="flex gap-1.5">
+                            <input type="text" id="admNewEmpName" placeholder="ชื่อ-นามสกุล (ชื่อเล่น)" class="flex-1 px-2.5 py-1.5 bg-white border border-amber-200 rounded-lg text-xs">
+                            <select id="admNewEmpDept" class="dept-select w-28 px-2 py-1.5 bg-white border border-amber-200 rounded-lg text-xs">
+                            </select>
+                            <button onclick="adminAddMember()" class="bg-mj-dark text-mj-goldBright px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 active:scale-95">เพิ่ม</button>
+                        </div>
+                    </div>
+
+                    <!-- Members List -->
+                    <div id="admMembersList" class="flex-1 overflow-y-auto space-y-2 pr-1 pb-4">
+                        <!-- Injected here -->
+                    </div>
+                </div>
+
+                <!-- ADMIN TAB 2: DEPARTMENTS MANAGEMENT -->
+                <div id="admview-depts" class="flex-1 flex flex-col min-h-0 hidden">
+                    <div class="bg-mj-goldLight/80 p-3 rounded-2xl border border-amber-200 mb-3 shrink-0">
+                        <div class="text-xs font-bold text-mj-dark mb-1.5 flex items-center gap-1.5">
+                            <i class="fa-solid fa-building-user text-mj-gold"></i> เพิ่มแผนกใหม่ในองค์กร
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="admNewDeptInput" placeholder="เช่น ฝ่ายออกแบบ / หล่อตัวเรือน" 
+                                class="flex-1 px-3 py-2 bg-white border border-amber-200 rounded-xl text-xs focus:outline-none focus:border-mj-gold">
+                            <button onclick="adminAddDepartment()" class="bg-mj-gold text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0 active:scale-95 shadow-2xs">
+                                + เพิ่มแผนก
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center mb-2 px-1 shrink-0">
+                        <span class="text-[11px] font-bold text-gray-500">รายชื่อแผนกทั้งหมด (ซิงค์อัตโนมัติทุกหน้า)</span>
+                    </div>
+
+                    <div id="admDeptsList" class="flex-1 overflow-y-auto space-y-2 pr-1 pb-4">
+                        <!-- Injected here -->
+                    </div>
+                </div>
+
+                <!-- ADMIN TAB 3: ALL POSTS & ORDERS MODERATION -->
+                <div id="admview-posts" class="flex-1 flex flex-col min-h-0 hidden">
+                    <p class="text-[11px] text-gray-500 mb-2 shrink-0">Admin สามารถกดเข้าไปดูออเดอร์ เช็คชื่อรับของ คัดลอกยอด ปิดรับจอง หรือลบโพสต์ของใครก็ได้โดยไม่ต้องใช้ PIN</p>
+                    <div id="admPostsList" class="flex-1 overflow-y-auto space-y-2.5 pr-1 pb-4">
+                        <!-- Injected here -->
+                    </div>
+                </div>
+
+                <!-- ADMIN TAB 4: ADMIN SETTINGS -->
+                <div id="admview-settings" class="flex-1 overflow-y-auto space-y-4 pr-1 pb-4 hidden">
+                    <!-- Invite Code Control -->
+                    <div class="bg-mj-goldLight p-4 rounded-2xl border border-amber-200 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h4 class="font-bold text-sm text-mj-dark">รหัสผ่านเข้ากลุ่มโรงงาน (Passcode)</h4>
+                                <p class="text-[11px] text-gray-600">เปิดใช้งานเพื่อป้องกันบุคคลภายนอกลิงก์เข้ามากดเล่น</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="admRequireInviteToggle" class="sr-only peer">
+                                <div class="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-line-green"></div>
+                            </label>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">ตั้งรหัสเข้ากลุ่ม (เช่น MJGOLD2026)</label>
+                            <input type="text" id="admInviteCodeInput" placeholder="MJGOLD2026" class="w-full px-3.5 py-2 bg-white border border-amber-300 rounded-xl text-sm font-bold uppercase tracking-wider">
+                        </div>
+                    </div>
+
+                    <!-- Change Admin Master PIN -->
+                    <div class="bg-gray-50 p-4 rounded-2xl border border-gray-200 space-y-3">
+                        <h4 class="font-bold text-sm text-gray-900">เปลี่ยนรหัสผ่าน Admin Master PIN</h4>
+                        <p class="text-[11px] text-gray-500">ใช้สำหรับเข้าหน้าควบคุมผู้ดูแลระบบ (เก็บเป็นความลับเฉพาะคุณคนเดียว)</p>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">รหัส Admin PIN ใหม่ (4-8 หลัก)</label>
+                            <input type="tel" id="admNewMasterPin" maxlength="8" placeholder="ระบุรหัสผ่านใหม่" class="w-full px-3.5 py-2 bg-white border border-gray-300 rounded-xl text-sm font-bold tracking-widest">
+                        </div>
+                    </div>
+
+                    <button onclick="saveAdminSettings()" class="w-full py-3 bg-mj-dark text-mj-goldBright font-bold rounded-2xl shadow-md text-sm active:scale-95 transition">
+                        💾 บันทึกการตั้งค่าผู้ดูแลระบบ
+                    </button>
+
+                    <button onclick="logoutAdmin()" class="w-full py-2.5 bg-red-50 text-red-600 border border-red-200 font-bold rounded-2xl text-xs active:scale-95 transition">
+                        ออกจากโหมดผู้ดูแลระบบ (Logout Admin)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 10: CONFIRM KICK / DELETE DIALOG ==================== -->
+        <div id="confirmActionModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl">
+                <div id="confirmModalIcon" class="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-3 text-xl">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 id="confirmModalTitle" class="font-bold text-gray-900 text-base text-center">ยืนยันการดำเนินการ</h3>
+                <p id="confirmModalDesc" class="text-xs text-gray-600 text-center mt-1.5 mb-3 leading-relaxed"></p>
+                
+                <!-- Optional checkbox for canceling orders when kicking -->
+                <div id="kickCancelOrdersOption" class="hidden bg-red-50 p-2.5 rounded-xl border border-red-100 mb-4">
+                    <label class="flex items-start gap-2 cursor-pointer text-left">
+                        <input type="checkbox" id="kickCancelOrdersCheck" checked class="mt-0.5 rounded text-red-600">
+                        <span class="text-[11px] text-red-800 font-semibold">ยกเลิกออเดอร์ค้างรับทั้งหมดของพนักงานคนนี้ด้วย (คืนสต็อกสินค้าให้ผู้ขายอัตโนมัติ)</span>
+                    </label>
+                </div>
+
+                <div class="flex gap-2">
+                    <button onclick="closeModal('confirmActionModal')" class="flex-1 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-xs font-bold">ยกเลิก</button>
+                    <button id="confirmModalBtn" class="flex-1 py-2.5 bg-red-600 text-white rounded-xl text-xs font-bold shadow-md">ยืนยัน</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 11: EDIT DEPARTMENT DIALOG ==================== -->
+        <div id="editDeptModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl">
+                <h3 class="font-bold text-mj-dark text-base mb-1">แก้ไขชื่อแผนก</h3>
+                <p class="text-[11px] text-gray-500 mb-3">การเปลี่ยนชื่อแผนกจะอัปเดตตัวเลือกในหน้าลงทะเบียนและสั่งจองทันที</p>
+                <input type="hidden" id="editDeptOldName">
+                <input type="text" id="editDeptNewName" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-mj-gold mb-4">
+                <div class="flex gap-2">
+                    <button onclick="closeModal('editDeptModal')" class="flex-1 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-xs font-bold">ยกเลิก</button>
+                    <button onclick="submitEditDepartment()" class="flex-1 py-2.5 bg-mj-gold text-white rounded-xl text-xs font-bold shadow-md">บันทึกชื่อใหม่</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Firebase SDK & Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Configuration & Initialization ---
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'mj-goldsmiths-market';
+
+        let app, auth, db;
+        let currentUser = null;
+        let useLocalFallback = false;
+
+        // Default Jewelry Factory Departments for MJ Goldsmiths
+        const DEFAULT_DEPARTMENTS = [
+            "ฝ่ายผลิต / ช่างทอง",
+            "CNC / CAD-CAM",
+            "คัดพลอย / ฝัง",
+            "ขัดเงา / ชุบ",
+            "QC ตรวจสอบคุณภาพ",
+            "คลังสินค้า / จัดส่ง",
+            "บัญชี / การเงิน",
+            "บุคคล / ธุรการ",
+            "ฝ่ายขาย / การตลาด",
+            "อื่นๆ"
+        ];
+
+        // Global Realtime State
+        let products = [];
+        let orders = [];
+        let members = []; // Employee directory & status ('active' | 'kicked')
+        let departments = [...DEFAULT_DEPARTMENTS];
+        let systemConfig = {
+            adminPin: '999999',
+            requireInviteCode: false,
+            inviteCode: 'MJGOLD2026',
+            departments: [...DEFAULT_DEPARTMENTS]
+        };
+
+        let currentFilter = 'all';
+        let currentManageProductId = null;
+        let pendingPinProductId = null;
+        let currentOrderQty = 1;
+        let isAdminMode = false;
+
+        // Local Device Session
+        let userProfile = {
+            memberId: '',
+            name: '',
+            dept: '',
+            myOrderIds: [],
+            myShopIds: []
+        };
+
+        try {
+            const saved = localStorage.getItem('mj_goldsmiths_profile_v1');
+            if (saved) userProfile = { ...userProfile, ...JSON.parse(saved) };
+            if (sessionStorage.getItem('mj_admin_active') === 'true') {
+                isAdminMode = true;
+            }
+        } catch (e) { console.warn('Storage restricted'); }
+
+        // Initialize App
+        async function initApp() {
+            populateAllDepartmentSelects();
+            updateAdminUIState();
+            updateUserProfileUI();
+            setDefaultDate();
+
+            if (firebaseConfig) {
+                try {
+                    app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    onAuthStateChanged(auth, (user) => {
+                        if (user) {
+                            currentUser = user;
+                            setupRealtimeListeners();
+                        }
+                    });
+                } catch (err) {
+                    console.error("Firebase init error, falling back to local mode:", err);
+                    enableLocalFallbackMode();
+                }
+            } else {
+                enableLocalFallbackMode();
+            }
+        }
+
+        function enableLocalFallbackMode() {
+            useLocalFallback = true;
+            seedMockDataLocal();
+            populateAllDepartmentSelects();
+            document.getElementById('loadingState').classList.add('hidden');
+            checkMemberAccessGate();
+            renderProducts();
+            renderMyOrders();
+            renderMyShops();
+        }
+
+        // --- Sync Department Dropdowns Across Entire App ---
+        function populateAllDepartmentSelects() {
+            const selects = document.querySelectorAll('.dept-select');
+            selects.forEach(sel => {
+                const currentVal = sel.value;
+                const isQuickAdd = sel.id === 'admNewEmpDept';
+                let html = isQuickAdd ? '' : '<option value="">-- เลือกแผนก --</option>';
+                html += departments.map(d => `<option value="${d}">${d}</option>`).join('');
+                sel.innerHTML = html;
+                if (departments.includes(currentVal)) {
+                    sel.value = currentVal;
+                }
+            });
+
+            // Also update Admin Member Dept Filter
+            const admDeptFilter = document.getElementById('admMemberDeptFilter');
+            if (admDeptFilter) {
+                const curFilter = admDeptFilter.value;
+                admDeptFilter.innerHTML = '<option value="all">ทุกแผนก</option>' +
+                    departments.map(d => `<option value="${d}">${d}</option>`).join('');
+                if (departments.includes(curFilter)) admDeptFilter.value = curFilter;
+            }
+        }
+
+        // --- Firestore Realtime Listeners ---
+        function setupRealtimeListeners() {
+            if (!currentUser || !db) return;
+
+            const productsCol = collection(db, 'artifacts', appId, 'public', 'data', 'products');
+            const ordersCol = collection(db, 'artifacts', appId, 'public', 'data', 'orders');
+            const membersCol = collection(db, 'artifacts', appId, 'public', 'data', 'members');
+            const configDoc = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global');
+
+            // 1. Listen to System Settings (Admin PIN, Invite Code, Departments)
+            onSnapshot(configDoc, async (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    systemConfig = { ...systemConfig, ...data };
+                    if (Array.isArray(data.departments) && data.departments.length > 0) {
+                        departments = data.departments;
+                    }
+                } else {
+                    await setDoc(configDoc, systemConfig);
+                }
+                populateAllDepartmentSelects();
+                checkMemberAccessGate();
+                if (isAdminMode) {
+                    renderAdminDepartments();
+                    document.getElementById('admDeptCount').textContent = departments.length;
+                }
+            }, (err) => console.error("Config listener error:", err));
+
+            // 2. Listen to Members Directory
+            onSnapshot(membersCol, (snapshot) => {
+                members = [];
+                snapshot.forEach(d => {
+                    members.push({ id: d.id, ...d.data() });
+                });
+                members.sort((a, b) => (b.joinedAt || 0) - (a.joinedAt || 0));
+                
+                checkMemberAccessGate();
+                if (isAdminMode) {
+                    renderAdminMembers();
+                    updateAdminMemberCounters();
+                }
+            }, (err) => console.error("Members listener error:", err));
+
+            // 3. Listen to Products
+            onSnapshot(productsCol, async (snapshot) => {
+                products = [];
+                snapshot.forEach(d => {
+                    products.push({ id: d.id, ...d.data() });
+                });
+                products.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+                if (products.length === 0 && !sessionStorage.getItem('seeded_mj_v1')) {
+                    sessionStorage.setItem('seeded_mj_v1', 'true');
+                    await seedInitialFirestoreData(productsCol, ordersCol, membersCol);
+                    return;
+                }
+
+                document.getElementById('loadingState').classList.add('hidden');
+                renderProducts();
+                renderMyShops();
+                if (isAdminMode) {
+                    renderAdminPosts();
+                    document.getElementById('admPostCount').textContent = products.length;
+                }
+                if (currentManageProductId) renderManageModalContent();
+            }, (error) => console.error("Error fetching products:", error));
+
+            // 4. Listen to Orders
+            onSnapshot(ordersCol, (snapshot) => {
+                orders = [];
+                snapshot.forEach(d => {
+                    orders.push({ id: d.id, ...d.data() });
+                });
+                orders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+                renderProducts();
+                renderMyOrders();
+                renderMyShops();
+                if (isAdminMode) renderAdminPosts();
+                if (currentManageProductId) renderManageModalContent();
+            }, (error) => console.error("Error fetching orders:", error));
+        }
+
+        // Seed Initial Sample Data for MJ Goldsmiths
+        async function seedInitialFirestoreData(productsCol, ordersCol, membersCol) {
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+            const friday = new Date();
+            friday.setDate(friday.getDate() + 2);
+            const fridayStr = friday.toISOString().split('T')[0];
+
+            try {
+                await addDoc(membersCol, { name: "นายเอกชัย ใจสู้ (ช่างเอก)", dept: "ฝ่ายผลิต / ช่างทอง", status: "active", joinedAt: Date.now() });
+                await addDoc(membersCol, { name: "น.ส.มายด์ สดใส (มายด์)", dept: "QC ตรวจสอบคุณภาพ", status: "active", joinedAt: Date.now() - 100 });
+                await addDoc(membersCol, { name: "นายสมชาย รักงาน (ชาย)", dept: "คัดพลอย / ฝัง", status: "active", joinedAt: Date.now() - 200 });
+
+                const p1 = await addDoc(productsCol, {
+                    title: "ข้าวหมูทอดกระเทียม + ไข่ต้มยางมะตูม",
+                    description: "หมูหมักนุ่มสูตรคุณแม่ แถมน้ำจิ้มแจ่วรสเด็ด รับรองอิ่มจุกๆ พักเที่ยงครับ",
+                    price: 55,
+                    category: "food",
+                    icon: "🍱",
+                    maxQty: 30,
+                    pickupDate: tomorrowStr,
+                    pickupPlace: "12:00 น. หน้าโรงอาหาร MJ",
+                    sellerName: "นายเอกชัย ใจสู้ (ช่างเอก)",
+                    sellerDept: "ฝ่ายผลิต / ช่างทอง",
+                    sellerContact: "ต่อ 205 / LINE: aek_mj",
+                    pin: "1234",
+                    status: "open",
+                    createdAt: Date.now()
+                });
+
+                await addDoc(productsCol, {
+                    title: "บราวนี่หนึบหนับ ดาร์กช็อกโกแลต 70%",
+                    description: "อบสดใหม่จากเตา ชิ้นใหญ่เต็มคำ ไม่หวานแสบคอ ทานคู่กาแฟตอนบ่ายฟินมาก",
+                    price: 35,
+                    category: "snack",
+                    icon: "🥐",
+                    maxQty: null,
+                    pickupDate: fridayStr,
+                    pickupPlace: "11:45 น. หน้าห้อง QC หรือฝากส่งตามแผนก",
+                    sellerName: "น.ส.มายด์ สดใส (มายด์)",
+                    sellerDept: "QC ตรวจสอบคุณภาพ",
+                    sellerContact: "LINE: mild_qc",
+                    pin: "1234",
+                    status: "open",
+                    createdAt: Date.now() - 1000
+                });
+
+                await addDoc(ordersCol, {
+                    productId: p1.id,
+                    buyerName: "นายสมชาย รักงาน (ชาย)",
+                    buyerDept: "คัดพลอย / ฝัง",
+                    qty: 2,
+                    note: "ขอข้าวเยอะหน่อยครับ",
+                    isPaid: false,
+                    createdAt: Date.now()
+                });
+            } catch (e) { console.error("Seed error:", e); }
+        }
+
+        function seedMockDataLocal() {
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+            members = [
+                { id: 'm1', name: "นายเอกชัย ใจสู้ (ช่างเอก)", dept: "ฝ่ายผลิต / ช่างทอง", status: "active", joinedAt: Date.now() },
+                { id: 'm2', name: "นายสมชาย รักงาน (ชาย)", dept: "คัดพลอย / ฝัง", status: "active", joinedAt: Date.now() - 100 }
+            ];
+            products = [{
+                id: 'mock1',
+                title: "ข้าวหมูทอดกระเทียม + ไข่ต้มยางมะตูม",
+                description: "หมูหมักนุ่มสูตรคุณแม่ แถมน้ำจิ้มแจ่วรสเด็ด",
+                price: 55,
+                category: "food",
+                icon: "🍱",
+                maxQty: 30,
+                pickupDate: tomorrowStr,
+                pickupPlace: "12:00 น. หน้าโรงอาหาร MJ",
+                sellerName: "นายเอกชัย ใจสู้ (ช่างเอก)",
+                sellerDept: "ฝ่ายผลิต / ช่างทอง",
+                sellerContact: "ต่อ 205",
+                pin: "1234",
+                status: "open",
+                createdAt: Date.now()
+            }];
+            orders = [{
+                id: 'ord1',
+                productId: 'mock1',
+                buyerName: "นายสมชาย รักงาน (ชาย)",
+                buyerDept: "คัดพลอย / ฝัง",
+                qty: 2,
+                note: "",
+                isPaid: false,
+                createdAt: Date.now()
+            }];
+        }
+
+        // --- Access Control & Member Verification Gate ---
+        function checkMemberAccessGate() {
+            const kickedModal = document.getElementById('kickedModal');
+            const onboardingModal = document.getElementById('onboardingModal');
+
+            if (isAdminMode) {
+                kickedModal.classList.add('hidden');
+                onboardingModal.classList.add('hidden');
+                return true;
+            }
+
+            let matchedMember = null;
+            if (userProfile.memberId) {
+                matchedMember = members.find(m => m.id === userProfile.memberId);
+            }
+            if (!matchedMember && userProfile.name) {
+                matchedMember = members.find(m => m.name.trim().toLowerCase() === userProfile.name.trim().toLowerCase());
+                if (matchedMember) {
+                    userProfile.memberId = matchedMember.id;
+                    saveProfileToStorage();
+                }
+            }
+
+            if (matchedMember && matchedMember.status === 'kicked') {
+                document.getElementById('kickedUserNameDisplay').textContent = `พนักงาน: ${matchedMember.name} (${matchedMember.dept})`;
+                kickedModal.classList.remove('hidden');
+                onboardingModal.classList.add('hidden');
+                return false;
+            } else {
+                kickedModal.classList.add('hidden');
+            }
+
+            if (!userProfile.name || !userProfile.dept) {
+                const inviteBox = document.getElementById('onboardInviteBox');
+                if (systemConfig.requireInviteCode) {
+                    inviteBox.classList.remove('hidden');
+                    document.getElementById('onboardInviteCode').required = true;
+                } else {
+                    inviteBox.classList.add('hidden');
+                    document.getElementById('onboardInviteCode').required = false;
+                }
+                onboardingModal.classList.remove('hidden');
+                return false;
+            } else {
+                onboardingModal.classList.add('hidden');
+                if (!matchedMember && members.length >= 0 && !useLocalFallback && currentUser) {
+                    registerMemberInFirestore(userProfile.name, userProfile.dept);
+                }
+            }
+
+            return true;
+        }
+
+        async function registerMemberInFirestore(name, dept) {
+            if (!db || !currentUser) return;
+            try {
+                const existing = members.find(m => m.name.trim().toLowerCase() === name.trim().toLowerCase());
+                if (existing) {
+                    userProfile.memberId = existing.id;
+                    saveProfileToStorage();
+                    return;
+                }
+                const membersCol = collection(db, 'artifacts', appId, 'public', 'data', 'members');
+                const docRef = await addDoc(membersCol, {
+                    name: name.trim(),
+                    dept: dept,
+                    status: 'active',
+                    joinedAt: Date.now()
+                });
+                userProfile.memberId = docRef.id;
+                saveProfileToStorage();
+            } catch (e) { console.error("Register member error:", e); }
+        }
+
+        window.submitOnboarding = async function(e) {
+            e.preventDefault();
+            const name = document.getElementById('onboardName').value.trim();
+            const dept = document.getElementById('onboardDept').value;
+            const inviteInput = document.getElementById('onboardInviteCode').value.trim();
+
+            if (systemConfig.requireInviteCode) {
+                if (inviteInput.toUpperCase() !== (systemConfig.inviteCode || '').toUpperCase()) {
+                    showToast('รหัสผ่านเข้ากลุ่มไม่ถูกต้อง กรุณาสอบถามแอดมิน MJ Goldsmiths', true);
+                    return;
+                }
+            }
+
+            const existing = members.find(m => m.name.trim().toLowerCase() === name.toLowerCase());
+            if (existing && existing.status === 'kicked') {
+                userProfile.name = name;
+                userProfile.dept = dept;
+                userProfile.memberId = existing.id;
+                saveProfileToStorage();
+                checkMemberAccessGate();
+                return;
+            }
+
+            userProfile.name = name;
+            userProfile.dept = dept;
+
+            if (useLocalFallback) {
+                if (!existing) {
+                    const id = 'mem_' + Date.now();
+                    members.unshift({ id, name, dept, status: 'active', joinedAt: Date.now() });
+                    userProfile.memberId = id;
+                } else {
+                    userProfile.memberId = existing.id;
+                }
+            } else {
+                await registerMemberInFirestore(name, dept);
+            }
+
+            saveProfileToStorage();
+            document.getElementById('onboardingModal').classList.add('hidden');
+            showToast(`ยินดีต้อนรับสู่ตลาดนัด MJ Goldsmiths คุณ${name}!`);
+        };
+
+        // --- Helper Functions ---
+        function formatThaiDate(dateStr) {
+            if (!dateStr) return '-';
+            const months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            const target = new Date(d);
+            target.setHours(0,0,0,0);
+            
+            const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+            const formatted = `${d.getDate()} ${months[d.getMonth()]}`;
+            
+            if (diffDays === 0) return `วันนี้ (${formatted})`;
+            if (diffDays === 1) return `พรุ่งนี้ (${formatted})`;
+            return formatted;
+        }
+
+        function setDefaultDate() {
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const dateInput = document.getElementById('prodPickupDate');
+            if (dateInput) dateInput.value = tomorrow.toISOString().split('T')[0];
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const text = document.getElementById('toastMessage');
+            
+            text.textContent = msg;
+            icon.className = isError 
+                ? "fa-solid fa-circle-exclamation text-red-400 text-lg" 
+                : "fa-solid fa-circle-check text-line-green text-lg";
+                
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function saveProfileToStorage() {
+            try {
+                localStorage.setItem('mj_goldsmiths_profile_v1', JSON.stringify(userProfile));
+            } catch (e) {}
+            updateUserProfileUI();
+        }
+
+        function updateUserProfileUI() {
+            const badge = document.getElementById('headerUserBadge');
+            const buyerInfo = document.getElementById('currentBuyerInfo');
+            if (isAdminMode) {
+                badge.innerHTML = `<i class="fa-solid fa-crown text-mj-goldBright"></i> Admin`;
+            } else if (userProfile.name) {
+                badge.textContent = userProfile.name;
+            } else {
+                badge.textContent = 'ตั้งค่าชื่อฉัน';
+            }
+
+            if (userProfile.name) {
+                buyerInfo.textContent = `${userProfile.name} (${userProfile.dept || 'ไม่ระบุแผนก'})`;
+            } else {
+                buyerInfo.textContent = 'ยังไม่ได้ระบุชื่อ';
+            }
+        }
+
+        // --- Rendering Products (Home Tab) ---
+        window.setFilter = function(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = "filter-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-white text-gray-600 border border-amber-200/70 hover:bg-mj-goldLight transition";
+            });
+            const activeBtn = document.getElementById(`filter-${filter}`);
+            if (activeBtn) {
+                activeBtn.className = "filter-btn active px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-mj-gold text-white shadow-sm transition";
+            }
+            renderProducts();
+        };
+
+        window.renderProducts = function() {
+            const listEl = document.getElementById('productList');
+            const emptyEl = document.getElementById('emptyState');
+            const searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+
+            const filtered = products.filter(p => {
+                const matchSearch = !searchQuery || 
+                    p.title.toLowerCase().includes(searchQuery) || 
+                    (p.description && p.description.toLowerCase().includes(searchQuery)) ||
+                    p.sellerName.toLowerCase().includes(searchQuery) ||
+                    p.sellerDept.toLowerCase().includes(searchQuery);
+                if (!matchSearch) return false;
+
+                if (currentFilter === 'open') return p.status === 'open';
+                if (currentFilter === 'food') return p.category === 'food';
+                if (currentFilter === 'snack') return p.category === 'snack';
+                if (currentFilter === 'other') return p.category === 'other';
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                listEl.classList.add('hidden');
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.classList.remove('hidden');
+
+            listEl.innerHTML = filtered.map(product => {
+                const productOrders = orders.filter(o => o.productId === product.id);
+                const totalReserved = productOrders.reduce((sum, o) => sum + (Number(o.qty) || 0), 0);
+                const isClosed = product.status !== 'open' || (product.maxQty && totalReserved >= product.maxQty);
+                
+                let progressHtml = '';
+                if (product.maxQty) {
+                    const pct = Math.min(100, Math.round((totalReserved / product.maxQty) * 100));
+                    const remaining = Math.max(0, product.maxQty - totalReserved);
+                    progressHtml = `
+                        <div class="mt-2.5">
+                            <div class="flex justify-between text-[11px] mb-1">
+                                <span class="text-gray-500">จองแล้ว <strong class="text-gray-800">${totalReserved}</strong>/${product.maxQty} ชิ้น</span>
+                                <span class="${remaining === 0 ? 'text-red-500 font-bold' : 'text-mj-gold font-bold'}">
+                                    ${remaining === 0 ? 'เต็มแล้ว' : `เหลือ ${remaining} ชิ้น`}
+                                </span>
+                            </div>
+                            <div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                                <div class="h-full ${remaining === 0 ? 'bg-red-400' : 'bg-mj-gold'} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    progressHtml = `
+                        <div class="mt-2.5 flex items-center gap-1.5 text-[11px] text-gray-500">
+                            <span class="inline-block w-2 h-2 rounded-full bg-line-green"></span>
+                            ยอดจองปัจจุบัน: <strong class="text-gray-800">${totalReserved} ชิ้น</strong> (เปิดรับไม่จำกัด)
+                        </div>
+                    `;
+                }
+
+                return `
+                <div class="bg-white rounded-3xl p-4 shadow-2xs border border-amber-100/80 transition hover:shadow-md relative overflow-hidden">
+                    <div class="flex justify-between items-center mb-2.5">
+                        <span class="inline-flex items-center gap-1 text-[11px] font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-xl border border-emerald-100">
+                            📅 รับของ: ${formatThaiDate(product.pickupDate)}
+                        </span>
+                        ${isClosed 
+                            ? `<span class="text-[11px] font-bold bg-gray-100 text-gray-500 px-2.5 py-1 rounded-full">ปิดรับจองแล้ว</span>`
+                            : `<span class="text-[11px] font-bold bg-green-50 text-line-green px-2.5 py-1 rounded-full flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-line-green animate-ping"></span> เปิดรับจอง</span>`
+                        }
+                    </div>
+
+                    <div class="flex gap-3.5 items-start">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-mj-goldLight to-amber-50 border border-amber-200/70 flex items-center justify-center text-3xl shrink-0 shadow-2xs">
+                            ${product.icon || '📦'}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-bold text-gray-900 text-base leading-snug line-clamp-2">${product.title}</h3>
+                            <p class="text-xs text-gray-500 mt-1 line-clamp-2 leading-relaxed">${product.description || 'สั่งจองล่วงหน้าได้เลยครับ'}</p>
+                            <div class="mt-1.5 text-[11px] text-gray-600 flex items-center gap-1 font-medium">
+                                <i class="fa-solid fa-location-dot text-mj-gold"></i> ${product.pickupPlace}
+                            </div>
+                        </div>
+                    </div>
+
+                    ${progressHtml}
+
+                    <div class="border-t border-dashed border-amber-100 my-3"></div>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-[11px] text-gray-500 truncate">ผู้ขาย: <span class="text-gray-800 font-bold">${product.sellerName}</span></div>
+                            <div class="text-[10px] text-mj-gold font-semibold truncate">${product.sellerDept}</div>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <div class="text-right mr-1">
+                                <span class="text-lg font-extrabold text-mj-gold">${product.price}</span>
+                                <span class="text-xs text-gray-500">฿</span>
+                            </div>
+
+                            <button onclick="requestManageProduct('${product.id}')" title="จัดการออเดอร์ (สำหรับคนขาย / Admin)" 
+                                class="w-10 h-10 rounded-2xl ${isAdminMode ? 'bg-mj-dark text-mj-goldBright' : 'bg-gray-100 hover:bg-gray-200 text-gray-600'} flex items-center justify-center active:scale-90 transition">
+                                <i class="fa-solid ${isAdminMode ? 'fa-crown' : 'fa-list-check'} text-sm"></i>
+                            </button>
+
+                            <button onclick="openOrderModal('${product.id}')" ${isClosed ? 'disabled' : ''}
+                                class="px-4 py-2.5 rounded-2xl font-bold text-sm shadow-sm active:scale-95 transition flex items-center gap-1.5
+                                ${isClosed 
+                                    ? 'bg-gray-200 text-gray-400 cursor-not-allowed' 
+                                    : 'bg-line-green hover:bg-line-dark text-white shadow-green-500/20'}">
+                                ${isClosed ? 'เต็ม/ปิด' : '<i class="fa-solid fa-cart-plus"></i> สั่งจอง'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        };
+
+        // --- Order Modal (Buyer) ---
+        window.openOrderModal = function(productId) {
+            if (!checkMemberAccessGate()) return;
+
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            const productOrders = orders.filter(o => o.productId === product.id);
+            const totalReserved = productOrders.reduce((sum, o) => sum + (Number(o.qty) || 0), 0);
+            const remaining = product.maxQty ? Math.max(0, product.maxQty - totalReserved) : 999;
+
+            if (remaining <= 0) {
+                showToast('ขออภัย สินค้านี้ยอดจองเต็มแล้วครับ', true);
+                return;
+            }
+
+            document.getElementById('orderProductId').value = product.id;
+            document.getElementById('orderModalIcon').textContent = product.icon || '📦';
+            document.getElementById('orderModalTitle').textContent = product.title;
+            document.getElementById('orderModalPrice').textContent = product.price;
+            document.getElementById('orderModalPickup').textContent = `📅 รับของ: ${formatThaiDate(product.pickupDate)} • ${product.pickupPlace}`;
+            document.getElementById('orderStockHint').textContent = product.maxQty ? `เหลือให้จองอีก ${remaining} ชิ้น` : 'สั่งจองได้ไม่จำกัด';
+
+            document.getElementById('buyerName').value = userProfile.name || '';
+            document.getElementById('buyerDept').value = userProfile.dept || '';
+            document.getElementById('buyerNote').value = '';
+
+            currentOrderQty = 1;
+            updateOrderCalculation(product.price, remaining);
+
+            document.getElementById('orderModal').classList.remove('hidden');
+        };
+
+        window.adjustQty = function(delta) {
+            const productId = document.getElementById('orderProductId').value;
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            const productOrders = orders.filter(o => o.productId === product.id);
+            const totalReserved = productOrders.reduce((sum, o) => sum + (Number(o.qty) || 0), 0);
+            const remaining = product.maxQty ? Math.max(1, product.maxQty - totalReserved) : 99;
+
+            const newQty = currentOrderQty + delta;
+            if (newQty >= 1 && newQty <= remaining) {
+                currentOrderQty = newQty;
+                updateOrderCalculation(product.price, remaining);
+            }
+        };
+
+        function updateOrderCalculation(price) {
+            document.getElementById('orderQtyDisplay').textContent = currentOrderQty;
+            document.getElementById('orderTotalDisplay').textContent = (currentOrderQty * price).toLocaleString();
+        }
+
+        window.submitOrder = async function(e) {
+            e.preventDefault();
+            if (!checkMemberAccessGate()) return;
+
+            const btn = document.getElementById('submitOrderBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก...';
+
+            const productId = document.getElementById('orderProductId').value;
+            const buyerName = document.getElementById('buyerName').value.trim();
+            const buyerDept = document.getElementById('buyerDept').value;
+            const buyerNote = document.getElementById('buyerNote').value.trim();
+
+            userProfile.name = buyerName;
+            userProfile.dept = buyerDept;
+
+            const newOrder = {
+                productId,
+                buyerName,
+                buyerDept,
+                qty: currentOrderQty,
+                note: buyerNote,
+                isPaid: false,
+                createdAt: Date.now()
+            };
+
+            try {
+                if (useLocalFallback) {
+                    const id = 'ord_' + Date.now();
+                    orders.unshift({ id, ...newOrder });
+                    userProfile.myOrderIds.push(id);
+                    renderProducts();
+                    renderMyOrders();
+                } else {
+                    const ordersCol = collection(db, 'artifacts', appId, 'public', 'data', 'orders');
+                    const docRef = await addDoc(ordersCol, newOrder);
+                    userProfile.myOrderIds.push(docRef.id);
+                    await registerMemberInFirestore(buyerName, buyerDept);
+                }
+
+                saveProfileToStorage();
+                closeModal('orderModal');
+                showToast(`จองสำเร็จ! คุณ${buyerName} (${currentOrderQty} ชิ้น)`);
+                document.getElementById('navBadge').classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                showToast('เกิดข้อผิดพลาด กรุณาลองใหม่', true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-check-circle"></i> ยืนยันการสั่งจอง';
+            }
+        };
+
+        // --- Create Product Modal (Seller) ---
+        window.openCreateModal = function() {
+            if (!checkMemberAccessGate()) return;
+
+            document.getElementById('createForm').reset();
+            setDefaultDate();
+            if (userProfile.name) document.getElementById('sellerName').value = userProfile.name;
+            if (userProfile.dept) document.getElementById('sellerDept').value = userProfile.dept;
+            document.getElementById('createModal').classList.remove('hidden');
+        };
+
+        window.submitNewProduct = async function(e) {
+            e.preventDefault();
+            if (!checkMemberAccessGate()) return;
+
+            const btn = document.getElementById('submitCreateBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังโพสต์...';
+
+            const catVal = document.querySelector('input[name="prodCategory"]:checked').value.split('|');
+            const maxQtyInput = document.getElementById('prodMaxQty').value;
+            const sellerName = document.getElementById('sellerName').value.trim();
+            const sellerDept = document.getElementById('sellerDept').value;
+
+            if (!userProfile.name) {
+                userProfile.name = sellerName;
+                userProfile.dept = sellerDept;
+            }
+
+            const newProd = {
+                title: document.getElementById('prodTitle').value.trim(),
+                description: document.getElementById('prodDesc').value.trim(),
+                price: Number(document.getElementById('prodPrice').value),
+                category: catVal[0],
+                icon: catVal[1],
+                maxQty: maxQtyInput ? Number(maxQtyInput) : null,
+                pickupDate: document.getElementById('prodPickupDate').value,
+                pickupPlace: document.getElementById('prodPickupPlace').value.trim(),
+                sellerName,
+                sellerDept,
+                sellerContact: document.getElementById('sellerContact').value.trim(),
+                pin: document.getElementById('sellerPin').value.trim(),
+                status: 'open',
+                createdAt: Date.now()
+            };
+
+            try {
+                if (useLocalFallback) {
+                    const id = 'prod_' + Date.now();
+                    products.unshift({ id, ...newProd });
+                    userProfile.myShopIds.push(id);
+                    renderProducts();
+                    renderMyShops();
+                } else {
+                    const productsCol = collection(db, 'artifacts', appId, 'public', 'data', 'products');
+                    const docRef = await addDoc(productsCol, newProd);
+                    userProfile.myShopIds.push(docRef.id);
+                    await registerMemberInFirestore(sellerName, sellerDept);
+                }
+
+                saveProfileToStorage();
+                closeModal('createModal');
+                switchMainTab('home');
+                showToast('เปิดพรีออเดอร์สำเร็จ! แชร์ลิงก์ให้เพื่อนใน LINE ได้เลย');
+            } catch (err) {
+                console.error(err);
+                showToast('ไม่สามารถบันทึกได้ กรุณาลองใหม่', true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '✨ โพสต์เปิดพรีออเดอร์เลย';
+            }
+        };
+
+        // --- Seller Management & PIN Verification (Admin Bypasses PIN) ---
+        window.requestManageProduct = function(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            if (isAdminMode || userProfile.myShopIds.includes(productId)) {
+                openManageModal(productId);
+                return;
+            }
+
+            pendingPinProductId = productId;
+            document.getElementById('verifyPinInput').value = '';
+            document.getElementById('pinModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('verifyPinInput').focus(), 100);
+        };
+
+        window.verifyPinAction = function() {
+            const inputPin = document.getElementById('verifyPinInput').value.trim();
+            const product = products.find(p => p.id === pendingPinProductId);
+            if (!product) return;
+
+            if (inputPin === product.pin || inputPin === systemConfig.adminPin) {
+                closeModal('pinModal');
+                if (!userProfile.myShopIds.includes(product.id)) {
+                    userProfile.myShopIds.push(product.id);
+                    saveProfileToStorage();
+                    renderMyShops();
+                }
+                openManageModal(product.id);
+            } else {
+                showToast('รหัส PIN ไม่ถูกต้อง!', true);
+            }
+        };
+
+        function openManageModal(productId) {
+            currentManageProductId = productId;
+            renderManageModalContent();
+            document.getElementById('manageModal').classList.remove('hidden');
+        }
+
+        function renderManageModalContent() {
+            const product = products.find(p => p.id === currentManageProductId);
+            if (!product) return;
+
+            const prodOrders = orders.filter(o => o.productId === product.id);
+            const totalQty = prodOrders.reduce((sum, o) => sum + (Number(o.qty) || 0), 0);
+            const totalAmt = totalQty * product.price;
+            const paidCount = prodOrders.filter(o => o.isPaid).length;
+
+            document.getElementById('manageTitle').textContent = `${product.icon} ${product.title}`;
+            document.getElementById('managePickup').textContent = `📅 รับของ: ${formatThaiDate(product.pickupDate)} (${product.pickupPlace})`;
+            document.getElementById('manageTotalQty').textContent = totalQty;
+            document.getElementById('manageTotalAmount').textContent = totalAmt.toLocaleString();
+            document.getElementById('managePaidCount').textContent = paidCount;
+            document.getElementById('manageOrderCount').textContent = prodOrders.length;
+
+            const statusBtn = document.getElementById('toggleStatusBtn');
+            if (product.status === 'open') {
+                statusBtn.textContent = 'ปิดรับจอง';
+                statusBtn.className = 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 py-2.5 px-3 rounded-xl text-xs font-bold active:scale-95 transition';
+            } else {
+                statusBtn.textContent = 'เปิดรับจอง';
+                statusBtn.className = 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 py-2.5 px-3 rounded-xl text-xs font-bold active:scale-95 transition';
+            }
+
+            const deptSelect = document.getElementById('manageDeptFilter');
+            const currentDeptVal = deptSelect.value;
+            const depts = [...new Set(prodOrders.map(o => o.buyerDept))];
+            deptSelect.innerHTML = '<option value="all">ทุกแผนก (' + prodOrders.length + ')</option>' + 
+                depts.map(d => `<option value="${d}">${d}</option>`).join('');
+            if (depts.includes(currentDeptVal)) deptSelect.value = currentDeptVal;
+
+            renderManageOrdersList();
+        }
+
+        window.renderManageOrdersList = function() {
+            const container = document.getElementById('manageOrdersContainer');
+            const filterDept = document.getElementById('manageDeptFilter').value;
+            const product = products.find(p => p.id === currentManageProductId);
+            if (!product) return;
+
+            let prodOrders = orders.filter(o => o.productId === product.id);
+            if (filterDept !== 'all') {
+                prodOrders = prodOrders.filter(o => o.buyerDept === filterDept);
+            }
+
+            if (prodOrders.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-xs text-gray-400">ยังไม่มีรายการสั่งจองในหมวดนี้</div>`;
+                return;
+            }
+
+            container.innerHTML = prodOrders.map((o, idx) => {
+                const buyerMember = members.find(m => m.name.trim().toLowerCase() === o.buyerName.trim().toLowerCase());
+                const isBuyerKicked = buyerMember && buyerMember.status === 'kicked';
+
+                return `
+                <div class="p-3 rounded-2xl border transition flex items-center justify-between gap-2
+                    ${o.isPaid ? 'bg-emerald-50/60 border-emerald-200' : isBuyerKicked ? 'bg-red-50/60 border-red-200' : 'bg-white border-gray-200'}">
+                    <div onclick="toggleOrderPaid('${o.id}', ${!o.isPaid})" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+                        <div class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border
+                            ${o.isPaid ? 'bg-line-green border-line-green text-white' : 'bg-gray-50 border-gray-300 text-transparent'}">
+                            <i class="fa-solid fa-check text-xs"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="font-bold text-sm text-gray-800 truncate flex items-center gap-1.5 ${o.isPaid ? 'line-through text-gray-500' : ''}">
+                                <span>${idx + 1}. ${o.buyerName}</span>
+                                ${isBuyerKicked ? `<span class="text-[9px] bg-red-600 text-white px-1.5 py-0.5 rounded-md no-underline">ลาออก/ถูกเตะ</span>` : ''}
+                            </div>
+                            <div class="text-[11px] text-gray-500 truncate">${o.buyerDept}</div>
+                            ${o.note ? `<div class="text-[11px] text-mj-gold font-medium mt-0.5">📝 ${o.note}</div>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <div class="text-right">
+                            <div class="font-bold text-sm text-gray-900">${o.qty} ชิ้น</div>
+                            <div class="text-xs font-bold text-line-green">${(o.qty * product.price).toLocaleString()} ฿</div>
+                        </div>
+                        <button onclick="confirmDeleteOrder('${o.id}', '${o.buyerName}')" title="ลบออเดอร์นี้" 
+                            class="w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-500 flex items-center justify-center text-xs active:scale-90">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        };
+
+        window.toggleOrderPaid = async function(orderId, newStatus) {
+            try {
+                if (useLocalFallback) {
+                    const ord = orders.find(o => o.id === orderId);
+                    if (ord) ord.isPaid = newStatus;
+                    renderManageModalContent();
+                } else {
+                    const orderRef = doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId);
+                    await updateDoc(orderRef, { isPaid: newStatus });
+                }
+            } catch (e) {
+                showToast('อัปเดตสถานะไม่สำเร็จ', true);
+            }
+        };
+
+        window.confirmDeleteOrder = function(orderId, buyerName) {
+            openConfirmDialog({
+                title: 'ลบรายการสั่งจอง?',
+                desc: `ต้องการลบออเดอร์ของ "${buyerName}" ใช่หรือไม่? (จำนวนสินค้าจะถูกคืนเข้าสต็อกให้อัตโนมัติ)`,
+                btnText: 'ลบออเดอร์',
+                onConfirm: async () => {
+                    try {
+                        if (useLocalFallback) {
+                            orders = orders.filter(o => o.id !== orderId);
+                            renderManageModalContent();
+                            renderProducts();
+                        } else {
+                            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId));
+                        }
+                        showToast('ลบออเดอร์เรียบร้อย');
+                    } catch (e) {
+                        showToast('ลบไม่สำเร็จ', true);
+                    }
+                }
+            });
+        };
+
+        window.deleteCurrentProduct = function() {
+            const product = products.find(p => p.id === currentManageProductId);
+            if (!product) return;
+
+            openConfirmDialog({
+                title: 'ลบโพสต์ขายสินค้านี้?',
+                desc: `โพสต์ "${product.title}" และรายการสั่งจองทั้งหมดในโพสต์นี้จะถูกลบออกถาวร`,
+                btnText: 'ลบโพสต์ถาวร',
+                onConfirm: async () => {
+                    try {
+                        const relatedOrders = orders.filter(o => o.productId === product.id);
+                        if (useLocalFallback) {
+                            products = products.filter(p => p.id !== product.id);
+                            orders = orders.filter(o => o.productId !== product.id);
+                            renderProducts();
+                            renderMyShops();
+                        } else {
+                            for (const ord of relatedOrders) {
+                                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', ord.id));
+                            }
+                            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', product.id));
+                        }
+                        closeModal('manageModal');
+                        showToast('ลบโพสต์ขายสินค้าเรียบร้อยแล้ว');
+                    } catch (e) {
+                        showToast('เกิดข้อผิดพลาดในการลบโพสต์', true);
+                    }
+                }
+            });
+        };
+
+        window.toggleProductStatus = async function() {
+            const product = products.find(p => p.id === currentManageProductId);
+            if (!product) return;
+            const newStatus = product.status === 'open' ? 'closed' : 'open';
+
+            try {
+                if (useLocalFallback) {
+                    product.status = newStatus;
+                    renderProducts();
+                    renderManageModalContent();
+                } else {
+                    const prodRef = doc(db, 'artifacts', appId, 'public', 'data', 'products', product.id);
+                    await updateDoc(prodRef, { status: newStatus });
+                }
+                showToast(newStatus === 'open' ? 'เปิดรับพรีออเดอร์อีกครั้งแล้ว' : 'ปิดรับพรีออเดอร์เรียบร้อย');
+            } catch (e) {
+                showToast('เกิดข้อผิดพลาด', true);
+            }
+        };
+
+        window.copyLineSummary = function() {
+            const product = products.find(p => p.id === currentManageProductId);
+            if (!product) return;
+            const prodOrders = orders.filter(o => o.productId === product.id);
+
+            if (prodOrders.length === 0) {
+                showToast('ยังไม่มีรายชื่อผู้สั่งจองให้คัดลอกครับ', true);
+                return;
+            }
+
+            const totalQty = prodOrders.reduce((sum, o) => sum + (Number(o.qty) || 0), 0);
+            const totalAmt = totalQty * product.price;
+
+            let text = `💎 ตลาดนัด MJ Goldsmiths\n`;
+            text += `📋 สรุปยอดพรีออเดอร์: ${product.title}\n`;
+            text += `📅 รับของ: ${formatThaiDate(product.pickupDate)} (${product.pickupPlace})\n`;
+            text += `--------------------------\n`;
+
+            prodOrders.forEach((o, i) => {
+                const statusMark = o.isPaid ? '✅' : '⬜';
+                const noteTxt = o.note ? ` [${o.note}]` : '';
+                text += `${statusMark} ${i + 1}. ${o.buyerName} (${o.buyerDept}) - ${o.qty} ชิ้น (${o.qty * product.price}฿)${noteTxt}\n`;
+            });
+
+            text += `--------------------------\n`;
+            text += `📦 รวมทั้งหมด: ${totalQty} ชิ้น | ยอดเงิน: ${totalAmt.toLocaleString()} บาท\n`;
+            text += `🙏 ขอบคุณเพื่อนๆ พนักงาน MJ Goldsmiths ทุกท่านครับ/ค่ะ`;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            showToast('คัดลอกรายชื่อแล้ว! นำไปกดวาง (Paste) ในกลุ่ม LINE ได้เลย');
+        };
+
+        // ==================== SUPER ADMIN SYSTEM ====================
+        window.handleAdminEntry = function() {
+            closeModal('profileModal');
+            closeModal('onboardingModal');
+            closeModal('kickedModal');
+
+            if (isAdminMode) {
+                openAdminDashboard();
+            } else {
+                document.getElementById('adminPinInput').value = '';
+                document.getElementById('adminLoginModal').classList.remove('hidden');
+                setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
+            }
+        };
+
+        window.submitAdminLogin = function() {
+            const pin = document.getElementById('adminPinInput').value.trim();
+            if (pin === systemConfig.adminPin) {
+                isAdminMode = true;
+                try { sessionStorage.setItem('mj_admin_active', 'true'); } catch (e) {}
+                closeModal('adminLoginModal');
+                updateAdminUIState();
+                updateUserProfileUI();
+                renderProducts();
+                openAdminDashboard();
+                showToast('เข้าสู่ระบบ Super Admin ตลาดนัด MJ Goldsmiths สำเร็จ');
+            } else {
+                showToast('รหัสผ่าน Admin ไม่ถูกต้อง!', true);
+            }
+        };
+
+        window.logoutAdmin = function() {
+            isAdminMode = false;
+            try { sessionStorage.removeItem('mj_admin_active'); } catch (e) {}
+            closeModal('adminDashboardModal');
+            updateAdminUIState();
+            updateUserProfileUI();
+            renderProducts();
+            checkMemberAccessGate();
+            showToast('ออกจากโหมดผู้ดูแลระบบแล้ว');
+        };
+
+        function updateAdminUIState() {
+            const adminBar = document.getElementById('adminActiveBar');
+            if (isAdminMode) {
+                adminBar.classList.remove('hidden');
+            } else {
+                adminBar.classList.add('hidden');
+            }
+        }
+
+        function updateAdminMemberCounters() {
+            const activeCount = members.filter(m => m.status !== 'kicked').length;
+            document.getElementById('admMemberCount').textContent = members.length;
+            document.getElementById('admHeaderQuota').textContent = `${activeCount} / 200`;
+        }
+
+        window.openAdminDashboard = function() {
+            if (!isAdminMode) return;
+            updateAdminMemberCounters();
+            document.getElementById('admDeptCount').textContent = departments.length;
+            document.getElementById('admPostCount').textContent = products.length;
+            
+            document.getElementById('admRequireInviteToggle').checked = !!systemConfig.requireInviteCode;
+            document.getElementById('admInviteCodeInput').value = systemConfig.inviteCode || 'MJGOLD2026';
+            document.getElementById('admNewMasterPin').value = '';
+
+            populateAllDepartmentSelects();
+            renderAdminMembers();
+            renderAdminDepartments();
+            renderAdminPosts();
+            document.getElementById('adminDashboardModal').classList.remove('hidden');
+        };
+
+        window.switchAdminTab = function(tab) {
+            ['members', 'depts', 'posts', 'settings'].forEach(t => {
+                const btn = document.getElementById(`admtab-${t}`);
+                const view = document.getElementById(`admview-${t}`);
+                if (t === tab) {
+                    btn.className = "py-2 rounded-xl text-[11px] font-bold bg-white text-mj-dark shadow-2xs transition";
+                    view.classList.remove('hidden');
+                } else {
+                    btn.className = "py-2 rounded-xl text-[11px] font-semibold text-gray-500 hover:text-gray-800 transition";
+                    view.classList.add('hidden');
+                }
+            });
+        };
+
+        // --- Admin Tab 1: Members Management ---
+        window.renderAdminMembers = function() {
+            const container = document.getElementById('admMembersList');
+            const search = document.getElementById('admMemberSearch').value.toLowerCase().trim();
+            const deptFilter = document.getElementById('admMemberDeptFilter').value;
+            const statusFilter = document.getElementById('admMemberStatusFilter').value;
+
+            const filtered = members.filter(m => {
+                const matchText = !search || m.name.toLowerCase().includes(search) || m.dept.toLowerCase().includes(search);
+                if (!matchText) return false;
+                if (deptFilter !== 'all' && m.dept !== deptFilter) return false;
+                if (statusFilter === 'active') return m.status !== 'kicked';
+                if (statusFilter === 'kicked') return m.status === 'kicked';
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-xs text-gray-400">ไม่พบรายชื่อพนักงานในเงื่อนไขนี้</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(m => {
+                const isKicked = m.status === 'kicked';
+                const joinDateStr = m.joinedAt ? new Date(m.joinedAt).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : '-';
+                return `
+                <div class="p-3 rounded-2xl border ${isKicked ? 'bg-red-50/70 border-red-200' : 'bg-white border-gray-200'} flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full ${isKicked ? 'bg-red-500' : 'bg-line-green'} shrink-0"></span>
+                            <span class="font-bold text-xs text-gray-900 truncate ${isKicked ? 'line-through text-gray-500' : ''}">${m.name}</span>
+                        </div>
+                        <div class="text-[11px] text-mj-gold font-semibold pl-3.5 truncate">${m.dept}</div>
+                        <div class="text-[10px] text-gray-400 pl-3.5">เข้าร่วม: ${joinDateStr} • สถานะ: ${isKicked ? '<span class="text-red-600 font-bold">ถูกเตะออก</span>' : '<span class="text-line-dark font-semibold">ใช้งานอยู่</span>'}</div>
+                    </div>
+
+                    <div class="shrink-0">
+                        ${isKicked 
+                            ? `<button onclick="restoreMember('${m.id}', '${m.name}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold shadow-2xs active:scale-95">
+                                <i class="fa-solid fa-rotate-left"></i> กู้คืนสิทธิ์
+                               </button>`
+                            : `<button onclick="promptKickMember('${m.id}', '${m.name}')" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3 py-1.5 rounded-xl text-[11px] font-bold active:scale-95">
+                                <i class="fa-solid fa-user-xmark"></i> เตะออกจากกลุ่ม
+                               </button>`
+                        }
+                    </div>
+                </div>
+                `;
+            }).join('');
+        };
+
+        window.adminAddMember = async function() {
+            const nameInput = document.getElementById('admNewEmpName');
+            const deptInput = document.getElementById('admNewEmpDept');
+            const name = nameInput.value.trim();
+            const dept = deptInput.value;
+
+            if (!name) {
+                showToast('กรุณากรอกชื่อพนักงานก่อนเพิ่ม', true);
+                return;
+            }
+
+            try {
+                if (useLocalFallback) {
+                    members.unshift({ id: 'mem_' + Date.now(), name, dept, status: 'active', joinedAt: Date.now() });
+                    renderAdminMembers();
+                    updateAdminMemberCounters();
+                } else {
+                    const membersCol = collection(db, 'artifacts', appId, 'public', 'data', 'members');
+                    await addDoc(membersCol, { name, dept, status: 'active', joinedAt: Date.now() });
+                }
+                nameInput.value = '';
+                showToast(`เพิ่มรายชื่อ "${name}" เข้าระบบ MJ Goldsmiths แล้ว`);
+            } catch (e) {
+                showToast('เพิ่มรายชื่อไม่สำเร็จ', true);
+            }
+        };
+
+        window.promptKickMember = function(memberId, memberName) {
+            openConfirmDialog({
+                title: 'เตะพนักงานออกจากกลุ่ม?',
+                desc: `ต้องการระงับสิทธิ์ "${memberName}" (เช่น กรณีลาออกแล้ว) ใช่หรือไม่? พนักงานคนนี้จะถูกบล็อกไม่ให้สั่งจองหรือลงขายในตลาดนัด MJ Goldsmiths อีก`,
+                btnText: 'ยืนยันเตะออก',
+                showKickOption: true,
+                onConfirm: async (cancelPendingOrders) => {
+                    try {
+                        if (useLocalFallback) {
+                            const m = members.find(x => x.id === memberId);
+                            if (m) m.status = 'kicked';
+                            if (cancelPendingOrders) {
+                                orders = orders.filter(o => !(o.buyerName.trim().toLowerCase() === memberName.trim().toLowerCase() && !o.isPaid));
+                            }
+                            renderAdminMembers();
+                            updateAdminMemberCounters();
+                            renderProducts();
+                        } else {
+                            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', memberId), {
+                                status: 'kicked',
+                                kickedAt: Date.now()
+                            });
+
+                            if (cancelPendingOrders) {
+                                const pendingOrders = orders.filter(o => 
+                                    o.buyerName.trim().toLowerCase() === memberName.trim().toLowerCase() && !o.isPaid
+                                );
+                                for (const ord of pendingOrders) {
+                                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', ord.id));
+                                }
+                            }
+                        }
+                        showToast(`เตะ "${memberName}" ออกจากระบบเรียบร้อยแล้ว`);
+                    } catch (e) {
+                        showToast('ดำเนินการไม่สำเร็จ', true);
+                    }
+                }
+            });
+        };
+
+        window.restoreMember = async function(memberId, memberName) {
+            try {
+                if (useLocalFallback) {
+                    const m = members.find(x => x.id === memberId);
+                    if (m) m.status = 'active';
+                    renderAdminMembers();
+                    updateAdminMemberCounters();
+                } else {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', memberId), {
+                        status: 'active'
+                    });
+                }
+                showToast(`กู้คืนสิทธิ์ให้ "${memberName}" กลับเข้ากลุ่มแล้ว`);
+            } catch (e) {
+                showToast('คืนสิทธิ์ไม่สำเร็จ', true);
+            }
+        };
+
+        // --- Admin Tab 2: Departments Management ---
+        window.renderAdminDepartments = function() {
+            const container = document.getElementById('admDeptsList');
+            document.getElementById('admDeptCount').textContent = departments.length;
+
+            if (departments.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-xs text-gray-400">ยังไม่มีรายการแผนก</div>`;
+                return;
+            }
+
+            container.innerHTML = departments.map((deptName, idx) => {
+                const memberCountInDept = members.filter(m => m.dept === deptName && m.status !== 'kicked').length;
+                return `
+                <div class="p-3 rounded-2xl bg-white border border-gray-200 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-bold text-xs text-gray-900 truncate">${idx + 1}. ${deptName}</div>
+                        <div class="text-[10px] text-gray-500">พนักงานในแผนก: <strong class="text-mj-gold">${memberCountInDept} คน</strong></div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="openEditDepartmentModal('${deptName}')" title="แก้ไขชื่อแผนก"
+                            class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-mj-dark border border-amber-200 text-[11px] font-bold active:scale-95">
+                            <i class="fa-solid fa-pen"></i> แก้ไข
+                        </button>
+                        <button onclick="confirmDeleteDepartment('${deptName}')" title="ลบแผนก"
+                            class="w-8 h-8 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 flex items-center justify-center text-xs active:scale-95">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        };
+
+        async function saveDepartmentsToCloud(newDeptArray) {
+            systemConfig.departments = newDeptArray;
+            if (useLocalFallback) {
+                departments = [...newDeptArray];
+                populateAllDepartmentSelects();
+                renderAdminDepartments();
+            } else {
+                const configDoc = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global');
+                await setDoc(configDoc, systemConfig);
+            }
+        }
+
+        window.adminAddDepartment = async function() {
+            const input = document.getElementById('admNewDeptInput');
+            const newDept = input.value.trim();
+            if (!newDept) {
+                showToast('กรุณากรอกชื่อแผนกก่อนครับ', true);
+                return;
+            }
+            if (departments.includes(newDept)) {
+                showToast('มีชื่อแผนกนี้อยู่ในระบบแล้วครับ', true);
+                return;
+            }
+
+            try {
+                const updated = [...departments, newDept];
+                await saveDepartmentsToCloud(updated);
+                input.value = '';
+                showToast(`เพิ่มแผนก "${newDept}" เรียบร้อยแล้ว`);
+            } catch (e) {
+                showToast('เพิ่มแผนกไม่สำเร็จ', true);
+            }
+        };
+
+        window.openEditDepartmentModal = function(oldName) {
+            document.getElementById('editDeptOldName').value = oldName;
+            document.getElementById('editDeptNewName').value = oldName;
+            document.getElementById('editDeptModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('editDeptNewName').focus(), 100);
+        };
+
+        window.submitEditDepartment = async function() {
+            const oldName = document.getElementById('editDeptOldName').value;
+            const newName = document.getElementById('editDeptNewName').value.trim();
+
+            if (!newName) {
+                showToast('ชื่อแผนกห้ามว่างครับ', true);
+                return;
+            }
+            if (oldName === newName) {
+                closeModal('editDeptModal');
+                return;
+            }
+            if (departments.includes(newName)) {
+                showToast('มีชื่อแผนกนี้อยู่แล้วครับ', true);
+                return;
+            }
+
+            try {
+                const updated = departments.map(d => d === oldName ? newName : d);
+                await saveDepartmentsToCloud(updated);
+
+                // Update existing members in that department
+                const affectedMembers = members.filter(m => m.dept === oldName);
+                if (useLocalFallback) {
+                    affectedMembers.forEach(m => m.dept = newName);
+                    renderAdminMembers();
+                } else {
+                    for (const m of affectedMembers) {
+                        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', m.id), { dept: newName });
+                    }
+                }
+
+                closeModal('editDeptModal');
+                showToast(`เปลี่ยนชื่อแผนกเป็น "${newName}" เรียบร้อย`);
+            } catch (e) {
+                showToast('แก้ไขชื่อแผนกไม่สำเร็จ', true);
+            }
+        };
+
+        window.confirmDeleteDepartment = function(deptName) {
+            if (departments.length <= 1) {
+                showToast('ต้องเหลือแผนกในระบบอย่างน้อย 1 แผนกครับ', true);
+                return;
+            }
+            openConfirmDialog({
+                title: 'ลบแผนกนี้?',
+                desc: `ต้องการลบแผนก "${deptName}" ออกจากตัวเลือกใช่หรือไม่?`,
+                btnText: 'ลบแผนก',
+                onConfirm: async () => {
+                    try {
+                        const updated = departments.filter(d => d !== deptName);
+                        await saveDepartmentsToCloud(updated);
+                        showToast(`ลบแผนก "${deptName}" เรียบร้อย`);
+                    } catch (e) {
+                        showToast('ลบแผนกไม่สำเร็จ', true);
+                    }
+                }
+            });
+        };
+
+        // --- Admin Tab 3: Posts & Orders Moderation ---
+        window.renderAdminPosts = function() {
+            const container = document.getElementById('admPostsList');
+            if (products.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-xs text-gray-400">ยังไม่มีโพสต์ขายสินค้าในระบบ</div>`;
+                return;
+            }
+
+            container.innerHTML = products.map(p => {
+                const prodOrders = orders.filter(o => o.productId === p.id);
+                const totalQty = prodOrders.reduce((sum, o) => sum + (Number(o.qty) || 0), 0);
+                const sellerMember = members.find(m => m.name.trim().toLowerCase() === p.sellerName.trim().toLowerCase());
+                const isSellerKicked = sellerMember && sellerMember.status === 'kicked';
+
+                return `
+                <div class="p-3 rounded-2xl border ${isSellerKicked ? 'bg-red-50/50 border-red-200' : 'bg-white border-gray-200'} space-y-2">
+                    <div class="flex justify-between items-start gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-2xl">${p.icon || '📦'}</span>
+                            <div class="min-w-0">
+                                <h4 class="font-bold text-xs text-gray-900 truncate">${p.title}</h4>
+                                <p class="text-[11px] text-gray-500 truncate">
+                                    ผู้ขาย: ${p.sellerName} (${p.sellerDept})
+                                    ${isSellerKicked ? `<span class="text-red-600 font-bold">(ลาออก/ถูกเตะ)</span>` : ''}
+                                </p>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${p.status === 'open' ? 'bg-green-100 text-line-dark' : 'bg-gray-100 text-gray-500'}">
+                            ${p.status === 'open' ? 'เปิดจอง' : 'ปิดแล้ว'}
+                        </span>
+                    </div>
+                    <div class="flex justify-between items-center pt-2 border-t border-gray-100">
+                        <span class="text-[11px] text-gray-600">ยอดจอง: <strong>${totalQty} ชิ้น</strong> (${prodOrders.length} คน)</span>
+                        <button onclick="adminOpenPostManage('${p.id}')" class="bg-mj-dark text-mj-goldBright px-3 py-1.5 rounded-xl text-[11px] font-bold active:scale-95">
+                            <i class="fa-solid fa-wrench"></i> จัดการโพสต์ / ออเดอร์
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        };
+
+        window.adminOpenPostManage = function(productId) {
+            closeModal('adminDashboardModal');
+            openManageModal(productId);
+        };
+
+        // --- Admin Tab 4: Settings ---
+        window.saveAdminSettings = async function() {
+            const reqInvite = document.getElementById('admRequireInviteToggle').checked;
+            const inviteCode = document.getElementById('admInviteCodeInput').value.trim().toUpperCase() || 'MJGOLD2026';
+            const newPin = document.getElementById('admNewMasterPin').value.trim();
+
+            if (newPin && (newPin.length < 4 || !/^\d+$/.test(newPin))) {
+                showToast('รหัส Admin PIN ต้องเป็นตัวเลข 4-8 หลักครับ', true);
+                return;
+            }
+
+            const updatedConfig = {
+                ...systemConfig,
+                requireInviteCode: reqInvite,
+                inviteCode: inviteCode,
+                adminPin: newPin ? newPin : systemConfig.adminPin,
+                departments: departments
+            };
+
+            try {
+                if (useLocalFallback) {
+                    systemConfig = updatedConfig;
+                } else {
+                    const configDoc = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global');
+                    await setDoc(configDoc, updatedConfig);
+                }
+                document.getElementById('admNewMasterPin').value = '';
+                showToast('บันทึกการตั้งค่าผู้ดูแลระบบ MJ Goldsmiths เรียบร้อยแล้ว');
+            } catch (e) {
+                showToast('บันทึกไม่สำเร็จ กรุณาลองใหม่', true);
+            }
+        };
+
+        // --- Reusable Confirm Dialog ---
+        function openConfirmDialog({ title, desc, btnText, showKickOption = false, onConfirm }) {
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalDesc').textContent = desc;
+            const confirmBtn = document.getElementById('confirmModalBtn');
+            confirmBtn.textContent = btnText || 'ยืนยัน';
+
+            const kickOptBox = document.getElementById('kickCancelOrdersOption');
+            const kickCheck = document.getElementById('kickCancelOrdersCheck');
+            if (showKickOption) {
+                kickOptBox.classList.remove('hidden');
+                kickCheck.checked = true;
+            } else {
+                kickOptBox.classList.add('hidden');
+            }
+
+            confirmBtn.onclick = async () => {
+                closeModal('confirmActionModal');
+                await onConfirm(kickCheck.checked);
+            };
+
+            document.getElementById('confirmActionModal').classList.remove('hidden');
+        }
+
+        // --- Tab 2: My Orders & My Shops ---
+        function renderMyOrders() {
+            const container = document.getElementById('myOrdersList');
+            const countBadge = document.getElementById('myOrdersCount');
+
+            const myFilteredOrders = orders.filter(o => 
+                userProfile.myOrderIds.includes(o.id) || 
+                (userProfile.name && o.buyerName.toLowerCase() === userProfile.name.toLowerCase())
+            );
+
+            countBadge.textContent = myFilteredOrders.length;
+
+            if (myFilteredOrders.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center border border-amber-100">
+                        <div class="text-4xl mb-2">🛒</div>
+                        <p class="text-sm font-bold text-gray-700">คุณยังไม่มีรายการสั่งจอง</p>
+                        <p class="text-xs text-gray-400 mt-1 mb-4">เลือกดูของอร่อยๆ หน้าแรกแล้วกดสั่งจองได้เลย</p>
+                        <button onclick="switchMainTab('home')" class="bg-line-green text-white px-4 py-2 rounded-xl text-xs font-bold">ไปดูรายการสินค้า</button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = myFilteredOrders.map(o => {
+                const prod = products.find(p => p.id === o.productId);
+                if (!prod) return '';
+                return `
+                <div class="bg-white rounded-2xl p-4 border border-amber-100/80 shadow-2xs flex justify-between items-center gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-12 h-12 rounded-xl bg-mj-goldLight flex items-center justify-center text-2xl shrink-0 border border-amber-200/60">
+                            ${prod.icon || '📦'}
+                        </div>
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-sm text-gray-800 truncate">${prod.title}</h4>
+                            <p class="text-[11px] text-emerald-700 font-semibold mt-0.5">📅 รับของ: ${formatThaiDate(prod.pickupDate)}</p>
+                            <p class="text-[11px] text-gray-500 truncate">📍 ${prod.pickupPlace}</p>
+                            <p class="text-[10px] text-gray-400 mt-0.5">ผู้ขาย: ${prod.sellerName} (${prod.sellerDept})</p>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold mb-1
+                            ${o.isPaid ? 'bg-green-100 text-line-dark' : 'bg-mj-goldLight text-mj-gold border border-amber-200'}">
+                            ${o.isPaid ? 'รับของแล้ว' : 'รอรับสินค้า'}
+                        </span>
+                        <div class="font-bold text-sm text-gray-900">${o.qty} ชิ้น</div>
+                        <div class="text-xs font-bold text-line-green">${(o.qty * prod.price).toLocaleString()} ฿</div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function renderMyShops() {
+            const container = document.getElementById('myShopsList');
+            const countBadge = document.getElementById('myShopsCount');
+
+            const myShops = products.filter(p => 
+                userProfile.myShopIds.includes(p.id) ||
+                (userProfile.name && p.sellerName.toLowerCase() === userProfile.name.toLowerCase())
+            );
+
+            countBadge.textContent = myShops.length;
+
+            if (myShops.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center border border-amber-100">
+                        <div class="text-4xl mb-2">🏪</div>
+                        <p class="text-sm font-bold text-gray-700">คุณยังไม่ได้เปิดขายสินค้า</p>
+                        <p class="text-xs text-gray-400 mt-1">กดปุ่ม "+ ลงขายเพิ่ม" ด้านบนเพื่อเปิดรับพรีออเดอร์ใน MJ Goldsmiths</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = myShops.map(p => {
+                const prodOrders = orders.filter(o => o.productId === p.id);
+                const totalQty = prodOrders.reduce((sum, o) => sum + (Number(o.qty) || 0), 0);
+                return `
+                <div onclick="requestManageProduct('${p.id}')" class="bg-white rounded-2xl p-4 border border-amber-100/80 shadow-2xs cursor-pointer hover:border-mj-gold transition">
+                    <div class="flex justify-between items-start">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-xl bg-mj-goldLight flex items-center justify-center text-2xl border border-amber-200/60">${p.icon}</div>
+                            <div>
+                                <h4 class="font-bold text-sm text-gray-800">${p.title}</h4>
+                                <p class="text-[11px] text-gray-500">📅 รับของ: ${formatThaiDate(p.pickupDate)}</p>
+                            </div>
+                        </div>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${p.status === 'open' ? 'bg-green-50 text-line-green' : 'bg-gray-100 text-gray-500'}">
+                            ${p.status === 'open' ? 'เปิดจอง' : 'ปิดแล้ว'}
+                        </span>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-gray-100 flex justify-between items-center text-xs">
+                        <span class="text-gray-600">มีคนจองแล้ว: <strong class="text-gray-900">${prodOrders.length} คน (${totalQty} ชิ้น)</strong></span>
+                        <span class="text-mj-gold font-bold flex items-center gap-1">ดูรายชื่อ / คัดลอก <i class="fa-solid fa-chevron-right text-[10px]"></i></span>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // --- Navigation & Modals ---
+        window.switchMainTab = function(tab) {
+            const homeTab = document.getElementById('tab-home');
+            const ordersTab = document.getElementById('tab-orders');
+            const searchContainer = document.getElementById('searchContainer');
+            const navHome = document.getElementById('nav-home');
+            const navOrders = document.getElementById('nav-orders');
+
+            if (tab === 'home') {
+                homeTab.classList.remove('hidden');
+                ordersTab.classList.add('hidden');
+                searchContainer.classList.remove('hidden');
+                navHome.classList.replace('text-gray-400', 'text-mj-gold');
+                navOrders.classList.replace('text-mj-gold', 'text-gray-400');
+            } else {
+                homeTab.classList.add('hidden');
+                ordersTab.classList.remove('hidden');
+                searchContainer.classList.add('hidden');
+                navOrders.classList.replace('text-gray-400', 'text-mj-gold');
+                navHome.classList.replace('text-mj-gold', 'text-gray-400');
+                document.getElementById('navBadge').classList.add('hidden');
+                renderMyOrders();
+                renderMyShops();
+            }
+        };
+
+        window.switchSubTab = function(sub) {
+            const btnBought = document.getElementById('subtab-bought');
+            const btnSelling = document.getElementById('subtab-selling');
+            const viewBought = document.getElementById('view-bought');
+            const viewSelling = document.getElementById('view-selling');
+
+            if (sub === 'bought') {
+                btnBought.className = "py-2 rounded-xl text-xs font-bold bg-white text-mj-gold shadow-sm transition";
+                btnSelling.className = "py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-800 transition";
+                viewBought.classList.remove('hidden');
+                viewSelling.classList.add('hidden');
+            } else {
+                btnSelling.className = "py-2 rounded-xl text-xs font-bold bg-white text-mj-gold shadow-sm transition";
+                btnBought.className = "py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-800 transition";
+                viewSelling.classList.remove('hidden');
+                viewBought.classList.add('hidden');
+            }
+        };
+
+        window.openProfileModal = function() {
+            populateAllDepartmentSelects();
+            document.getElementById('profName').value = userProfile.name || '';
+            document.getElementById('profDept').value = userProfile.dept || '';
+            document.getElementById('profileModal').classList.remove('hidden');
+        };
+
+        window.saveUserProfile = async function() {
+            const newName = document.getElementById('profName').value.trim();
+            const newDept = document.getElementById('profDept').value;
+            if (!newName || !newDept) {
+                showToast('กรุณากรอกชื่อและเลือกแผนกให้ครบถ้วน', true);
+                return;
+            }
+            userProfile.name = newName;
+            userProfile.dept = newDept;
+            saveProfileToStorage();
+            if (!useLocalFallback) {
+                await registerMemberInFirestore(newName, newDept);
+            }
+            closeModal('profileModal');
+            checkMemberAccessGate();
+            renderMyOrders();
+            renderMyShops();
+            showToast('บันทึกข้อมูลพนักงาน MJ Goldsmiths เรียบร้อย');
+        };
+
+        window.closeModal = function(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+            if (modalId === 'manageModal') currentManageProductId = null;
+        };
+
+        // Start App
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
