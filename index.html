@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
     :root {
       --gold-dark: #8A6204;
@@ -64,15 +65,18 @@
     .dot.syncing { background: var(--gold-main); }
     .dot.err { background: var(--danger); }
 
-    .top-actions { display: flex; gap: 6px; flex-shrink: 0; align-items: center; }
+    .top-actions { display: flex; gap: 5px; flex-shrink: 0; align-items: center; }
     .btn-chip {
       border: 1px solid var(--border-soft); background: #fff; color: var(--text-main);
-      border-radius: 999px; padding: 6px 11px; font-family: inherit;
+      border-radius: 999px; padding: 6px 10px; font-family: inherit;
       font-size: 12px; font-weight: 600; cursor: pointer; position: relative;
     }
     .btn-chip.admin-active {
       background: linear-gradient(135deg, #D4AF37, #9E720A);
       color: #fff; border-color: transparent;
+    }
+    .btn-chip.line-badge {
+      background: #E8F8EE; color: var(--line-green-dark); border-color: #A7F3D0;
     }
     .notif-badge {
       position: absolute; top: -5px; right: -4px;
@@ -103,6 +107,10 @@
       border-radius: 16px; padding: 10px 14px;
       display: flex; align-items: center; justify-content: space-between;
       gap: 8px; margin-bottom: 12px; font-size: 13px;
+    }
+    .user-avatar {
+      width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+      border: 2px solid var(--line-green); flex-shrink: 0;
     }
     .search-input {
       width: 100%; padding: 11px 14px; border-radius: 14px;
@@ -397,6 +405,7 @@
 
 <script>
 const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbyKIpjdD08DSHzO5NOMwteihVzmsftH8H3GThpF3AhyZ2RWj6XBZrCnfDL9qOLLvE2YwQ/exec";
+const DEFAULT_LIFF_ID = ""; // วาง LIFF ID ตรงนี้ได้ หรือกดปุ่ม "LINE" ด้านบนเว็บเพื่อตั้งค่า
 const MAX_MEMBERS = 200;
 const MAX_REASONABLE_PRICE = 1000000;
 const WEEKDAYS = ["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."];
@@ -434,6 +443,7 @@ const INITIAL_STATE = {
       preorderDate: "",
       pickupDate: "ส่งรอบเที่ยง 12:00 น.",
       pickupSpot: "โรงอาหารชั้น 1",
+      sellerLineId: "",
       sellerName: "พี่แอน",
       sellerDept: "บัญชี / การเงิน",
       pin: "1234",
@@ -476,7 +486,10 @@ const INITIAL_STATE = {
 
 let appState = structuredClone(INITIAL_STATE);
 let gasUrl = localStorage.getItem("mj_gas_url") || DEFAULT_GAS_URL;
+let liffId = localStorage.getItem("mj_liff_id") || DEFAULT_LIFF_ID;
 let currentUser = JSON.parse(localStorage.getItem("mj_current_user") || "null");
+let lineProfile = null;
+let liffReady = false;
 let isAdmin = sessionStorage.getItem("mj_is_admin") === "1";
 
 let activeTab = "market";
@@ -505,14 +518,177 @@ function showToast(msg) {
   setTimeout(() => el.remove(), 6500);
 }
 
+/* ระบบ LINE LIFF Authentication */
+async function initLineLiff() {
+  if (!liffId || typeof liff === "undefined") {
+    liffReady = false;
+    return;
+  }
+  try {
+    await liff.init({ liffId });
+    liffReady = true;
+    if (liff.isLoggedIn()) {
+      const prof = await liff.getProfile();
+      lineProfile = {
+        userId: prof.userId,
+        displayName: prof.displayName,
+        pictureUrl: prof.pictureUrl || ""
+      };
+      syncLineProfileWithMember();
+    } else if (liff.isInClient()) {
+      liff.login();
+    }
+    render();
+  } catch (err) {
+    console.warn("LIFF init error:", err);
+    liffReady = false;
+  }
+}
+
+function triggerLineLogin() {
+  if (!liffId) {
+    openLiffConfigModal();
+    return;
+  }
+  if (!liffReady || typeof liff === "undefined") {
+    alert("กำลังเชื่อมต่อระบบ LINE หรือ LIFF ID ยังไม่ถูกต้อง กรุณาตรวจสอบการตั้งค่า LIFF ID");
+    openLiffConfigModal();
+    return;
+  }
+  if (!liff.isLoggedIn()) {
+    liff.login();
+  }
+}
+
+function syncLineProfileWithMember() {
+  if (!lineProfile) return;
+  const found = appState.members.find(m => m.lineUserId === lineProfile.userId);
+  if (found) {
+    found.lineDisplayName = lineProfile.displayName;
+    found.pictureUrl = lineProfile.pictureUrl || found.pictureUrl || "";
+    currentUser = {
+      id: found.id,
+      lineUserId: found.lineUserId,
+      name: found.name,
+      dept: found.dept,
+      pictureUrl: found.pictureUrl
+    };
+    saveLocal();
+    checkNotifications();
+  } else {
+    openCompleteLineProfileModal();
+  }
+}
+
+function openCompleteLineProfileModal(onSuccess = null) {
+  if (onSuccess) window._afterRegister = onSuccess;
+  if (!lineProfile) return;
+  const needsPass = !!appState.groupPasscode && !isAdmin;
+
+  openModal(`
+    <div style="text-align:center;margin-bottom:12px;">
+      ${lineProfile.pictureUrl ? `<img src="${lineProfile.pictureUrl}" style="width:62px;height:62px;border-radius:50%;border:3px solid var(--line-green);" />` : ""}
+      <h3 style="margin:6px 0 2px;">ยินดีต้อนรับ ${escapeHtml(lineProfile.displayName)}</h3>
+      <div style="font-size:12px;color:var(--line-green-dark);font-weight:600;">✅ เชื่อมต่อบัญชี LINE สำเร็จแล้ว (ไม่ต้องสมัครรหัสผ่าน)</div>
+    </div>
+
+    <form onsubmit="submitLineMemberSetup(event)">
+      <div class="form-group">
+        <label class="form-label">ชื่อที่ใช้แสดงในตลาดนัด (แก้เป็นชื่อเล่นในโรงงานได้)</label>
+        <input class="form-control" name="name" required value="${escapeHtml(lineProfile.displayName)}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">เลือกแผนกของคุณ (ตั้งค่าครั้งเดียว)</label>
+        <select class="form-control" name="dept" required>${deptOptionsHtml("")}</select>
+      </div>
+      ${needsPass ? `
+        <div class="form-group">
+          <label class="form-label">รหัสผ่านเข้ากลุ่มโรงงาน</label>
+          <input class="form-control" type="password" name="passcode" required />
+        </div>
+      ` : ""}
+      <button class="btn-line" type="submit">เริ่มใช้งาน ตลาดนัด MJ</button>
+    </form>
+  `);
+}
+
+async function submitLineMemberSetup(e) {
+  e.preventDefault();
+  if (!lineProfile) return;
+  const fd = new FormData(e.target);
+  const name = (fd.get("name") || "").trim();
+  const dept = fd.get("dept");
+  const passcode = (fd.get("passcode") || "").trim();
+
+  if (appState.groupPasscode && !isAdmin && passcode !== appState.groupPasscode) {
+    alert("รหัสผ่านเข้ากลุ่มโรงงานไม่ถูกต้อง");
+    return;
+  }
+  if (appState.members.filter(m => !m.kicked).length >= MAX_MEMBERS) {
+    alert("สมาชิกครบ 200 คนแล้ว");
+    return;
+  }
+
+  let mem = appState.members.find(m => m.lineUserId === lineProfile.userId);
+  if (!mem) {
+    mem = {
+      id: "m-" + Date.now(),
+      lineUserId: lineProfile.userId,
+      lineDisplayName: lineProfile.displayName,
+      pictureUrl: lineProfile.pictureUrl || "",
+      name,
+      dept,
+      kicked: false
+    };
+    appState.members.push(mem);
+  } else {
+    mem.name = name;
+    mem.dept = dept;
+  }
+
+  currentUser = {
+    id: mem.id,
+    lineUserId: mem.lineUserId,
+    name: mem.name,
+    dept: mem.dept,
+    pictureUrl: mem.pictureUrl
+  };
+
+  closeModal();
+  await pushToSheet();
+  showToast(`เข้าสู่ระบบด้วย LINE เรียบร้อยแล้ว`);
+
+  if (typeof window._afterRegister === "function") {
+    const fn = window._afterRegister;
+    window._afterRegister = null;
+    fn();
+  }
+}
+
+function isMyShopOwner(shop) {
+  if (!currentUser || !shop) return false;
+  if (currentUser.lineUserId && shop.sellerLineId) {
+    return shop.sellerLineId === currentUser.lineUserId;
+  }
+  return shop.sellerName === currentUser.name && shop.sellerDept === currentUser.dept;
+}
+
+function isMyOrderOwner(ord) {
+  if (!currentUser || !ord) return false;
+  if (currentUser.lineUserId && ord.lineUserId) {
+    return ord.lineUserId === currentUser.lineUserId;
+  }
+  return ord.memberId === currentUser.id || (ord.name === currentUser.name && ord.dept === currentUser.dept);
+}
+
 function checkNotifications() {
   if (!currentUser) return;
   let newToastMsg = "";
 
   appState.shops.forEach(shop => {
-    const isMyShop = shop.sellerName === currentUser.name && shop.sellerDept === currentUser.dept;
+    const isMyShop = isMyShopOwner(shop);
     (shop.orders || []).forEach(ord => {
-      const isMyOrder = ord.memberId === currentUser.id || (ord.name === currentUser.name && ord.dept === currentUser.dept);
+      const isMyOrder = isMyOrderOwner(ord);
 
       if (isMyShop && (ord.status || "pending") === "pending") {
         const key = `seller_new_${ord.id}`;
@@ -533,7 +709,8 @@ function checkNotifications() {
       }
 
       (ord.messages || []).forEach(msg => {
-        const isFromMe = msg.senderName === currentUser.name && msg.senderDept === currentUser.dept;
+        const isFromMe = (currentUser.lineUserId && msg.senderLineId === currentUser.lineUserId) ||
+                         (msg.senderName === currentUser.name && msg.senderDept === currentUser.dept);
         const canSeeMsg = isMyShop || isMyOrder;
         if (canSeeMsg && !isFromMe) {
           const chatKey = `chat_${msg.id}`;
@@ -580,14 +757,16 @@ async function pullFromSheet(silent = true) {
         members: Array.isArray(data.state.members) ? data.state.members : [],
         shops: Array.isArray(data.state.shops) ? data.state.shops : []
       };
-      if (currentUser) {
-        const rec = appState.members.find(m => m.id === currentUser.id);
+      if (lineProfile) {
+        const rec = appState.members.find(m => m.lineUserId === lineProfile.userId);
         if (rec) {
-          currentUser.name = rec.name;
-          currentUser.dept = rec.dept;
-          currentUser.empCode = rec.empCode || "";
-          currentUser.pin = rec.pin;
-          saveLocal();
+          currentUser = {
+            id: rec.id,
+            lineUserId: rec.lineUserId,
+            name: rec.name,
+            dept: rec.dept,
+            pictureUrl: rec.pictureUrl || lineProfile.pictureUrl || ""
+          };
         }
       }
       saveLocal();
@@ -625,10 +804,10 @@ async function pushToSheet() {
 
 function getMemberRecord() {
   if (!currentUser) return null;
-  return appState.members.find(m =>
-    m.id === currentUser.id ||
-    (m.name.toLowerCase() === currentUser.name.toLowerCase() && m.dept === currentUser.dept)
-  );
+  if (currentUser.lineUserId) {
+    return appState.members.find(m => m.lineUserId === currentUser.lineUserId);
+  }
+  return appState.members.find(m => m.id === currentUser.id);
 }
 
 function openModal(html, onCloseCallback = null) {
@@ -743,7 +922,7 @@ function getMySellerPendingCount() {
   let total = 0;
   let firstShopId = null;
   appState.shops.forEach(s => {
-    if (s.sellerName === currentUser.name && s.sellerDept === currentUser.dept) {
+    if (isMyShopOwner(s)) {
       const pCount = (s.orders || []).filter(o => (o.status || "pending") === "pending").length;
       if (pCount > 0) {
         total += pCount;
@@ -759,8 +938,7 @@ function getMyBuyerActiveCount() {
   let count = 0;
   appState.shops.forEach(s => {
     (s.orders || []).forEach(o => {
-      const isMine = o.memberId === currentUser.id || (o.name === currentUser.name && o.dept === currentUser.dept);
-      if (isMine && (o.status || "pending") !== "done") count++;
+      if (isMyOrderOwner(o) && (o.status || "pending") !== "done") count++;
     });
   });
   return count;
@@ -778,7 +956,7 @@ function openOrderChatModal(shopId, orderId, returnToManageShopId = null) {
 
     const msgsHtml = (order.messages || []).length
       ? order.messages.map(m => {
-          const mine = currentUser && m.senderName === currentUser.name && m.senderDept === currentUser.dept;
+          const mine = currentUser && ((currentUser.lineUserId && m.senderLineId === currentUser.lineUserId) || (m.senderName === currentUser.name && m.senderDept === currentUser.dept));
           return `
             <div class="chat-bubble ${mine ? "chat-mine" : "chat-other"}">
               <div class="chat-meta">${escapeHtml(m.senderName)} (${escapeHtml(m.roleLabel)}) · ${formatTimeShort(m.createdAt)}</div>
@@ -824,7 +1002,7 @@ function refreshChatModalIfOpen() {
   (order.messages || []).forEach(m => markEventSeen(`chat_${m.id}`));
   box.innerHTML = (order.messages || []).length
     ? order.messages.map(m => {
-        const mine = currentUser && m.senderName === currentUser.name && m.senderDept === currentUser.dept;
+        const mine = currentUser && ((currentUser.lineUserId && m.senderLineId === currentUser.lineUserId) || (m.senderName === currentUser.name && m.senderDept === currentUser.dept));
         return `
           <div class="chat-bubble ${mine ? "chat-mine" : "chat-other"}">
             <div class="chat-meta">${escapeHtml(m.senderName)} (${escapeHtml(m.roleLabel)}) · ${formatTimeShort(m.createdAt)}</div>
@@ -847,10 +1025,11 @@ async function submitChatMessage(e, shopId, orderId, returnToManageShopId) {
   const order = shop?.orders?.find(o => o.id === orderId);
   if (!shop || !order) return;
 
-  const isSeller = shop.sellerName === currentUser.name && shop.sellerDept === currentUser.dept;
+  const isSeller = isMyShopOwner(shop);
   order.messages = order.messages || [];
   const newMsg = {
     id: "msg-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
+    senderLineId: currentUser.lineUserId || "",
     senderName: currentUser.name,
     senderDept: currentUser.dept,
     roleLabel: isSeller ? "ร้านค้า" : "ผู้สั่ง",
@@ -864,8 +1043,7 @@ async function submitChatMessage(e, shopId, orderId, returnToManageShopId) {
   if (inp) inp.value = "";
 
   await pushToSheet();
-  const prevRef = { shopId, orderId };
-  openOrderChatModal(prevRef.shopId, prevRef.orderId, returnToManageShopId);
+  openOrderChatModal(shopId, orderId, returnToManageShopId);
 }
 
 /* Main Render */
@@ -878,9 +1056,9 @@ function render() {
       <div class="blocked-screen">
         <h2 style="color:var(--danger);margin-top:0;">บัญชีถูกระงับสิทธิ์</h2>
         <p style="color:var(--text-muted);font-size:14px;">
-          บัญชี <b>${escapeHtml(memberRec.name)}</b> (${escapeHtml(memberRec.dept)}) ถูกผู้ดูแลระบบนำออกจากกลุ่ม ตลาดนัด MJ Goldsmiths แล้ว
+          บัญชี LINE ของ <b>${escapeHtml(memberRec.name)}</b> (${escapeHtml(memberRec.dept)}) ถูกผู้ดูแลระบบนำออกจากกลุ่ม ตลาดนัด MJ Goldsmiths แล้ว
         </p>
-        <button class="btn-chip" onclick="logoutUser()">ออกจากบัญชี</button>
+        <button class="btn-chip" onclick="logoutUser()">ออกจากระบบ</button>
       </div>`;
     return;
   }
@@ -921,32 +1099,38 @@ function render() {
       <div class="top-actions">
         ${sellerAlert.total > 0 ? `
           <button class="btn-chip" style="background:#FEF3C7;border-color:#F59E0B;" onclick="openManageShopModal('${sellerAlert.firstShopId}', 'orders')">
-            🔔 ออเดอร์ใหม่ <span class="notif-badge">${sellerAlert.total}</span>
+            🔔 <span class="notif-badge">${sellerAlert.total}</span>
           </button>
         ` : ""}
+        <button class="btn-chip ${liffId ? "line-badge" : ""}" onclick="openLiffConfigModal()">LINE</button>
         <button class="btn-chip" onclick="openSheetConfigModal()">ชีต</button>
         <button class="btn-chip ${isAdmin ? "admin-active" : ""}" onclick="openAdminAuthModal()">
-          ${isAdmin ? "👑 Admin" : "Admin"}
+          ${isAdmin ? "👑" : "Admin"}
         </button>
       </div>
     </header>
 
     <main class="content">
       <div class="me-bar">
+        <div style="display:flex;align-items:center;gap:9px;">
+          ${currentUser?.pictureUrl ? `<img class="user-avatar" src="${currentUser.pictureUrl}" />` : ""}
+          <div>
+            ${currentUser
+              ? `<div style="font-weight:700;color:var(--line-green-dark);font-size:11.5px;">✅ ยืนยันตัวตนผ่าน LINE แล้ว</div>
+                 <div><b>${escapeHtml(currentUser.name)}</b> · ${escapeHtml(currentUser.dept)}</div>`
+              : `<div>🔒 <b>ยังไม่ล็อกอิน LINE</b> — ไลน์ใครไลน์มัน กันคนแกล้ง 100%</div>`}
+          </div>
+        </div>
         <div>
           ${currentUser
-            ? `🔐 ล็อกอินแล้ว: <b>${escapeHtml(currentUser.name)}</b> ${currentUser.empCode ? `(${escapeHtml(currentUser.empCode)})` : ""} · ${escapeHtml(currentUser.dept)}`
-            : `🔒 ยังไม่ได้ล็อกอิน — กรุณาเข้าสู่ระบบด้วยชื่อ/รหัส และ PIN ส่วนตัว`}
-        </div>
-        <div style="display:flex;gap:6px;">
-          <button class="btn-chip" onclick="openAuthModal('login')">${currentUser ? "สลับบัญชี" : "ล็อกอิน / สมัคร"}</button>
-          ${currentUser ? `<button class="btn-chip" onclick="logoutUser()">ออก</button>` : ""}
+            ? `<button class="btn-chip" onclick="openEditMyProfileModal()">แก้ชื่อ/แผนก</button>`
+            : `<button class="btn-line" style="margin-top:0;padding:7px 14px;font-size:13px;" onclick="triggerLineLogin()">ล็อกอินด้วย LINE</button>`}
         </div>
       </div>
 
       ${sellerAlert.total > 0 ? `
         <div class="notice-banner">
-          <span>🔔 <b>แจ้งเตือนร้านค้า:</b> คุณมีออเดอร์ใหม่รอร้านกดรับทราบ <b>${sellerAlert.total} รายการ</b></span>
+          <span>🔔 <b>แจ้งเตือนร้านค้า:</b> มีออเดอร์ใหม่รอร้านกดรับทราบ <b>${sellerAlert.total} รายการ</b></span>
           <button class="btn-chip admin-active" onclick="openManageShopModal('${sellerAlert.firstShopId}', 'orders')">ดูออเดอร์</button>
         </div>
       ` : ""}
@@ -1001,8 +1185,7 @@ function renderShopDirectory() {
   const preorderCount = appState.shops.filter(s => !s.isRegularShop).length;
 
   const cardsHtml = filtered.length ? filtered.map(s => {
-    const isOwner = currentUser && s.sellerName === currentUser.name && s.sellerDept === currentUser.dept;
-    const canManage = isAdmin || isOwner;
+    const canManage = isAdmin || isMyShopOwner(s);
     const pendingInShop = (s.orders || []).filter(o => (o.status || "pending") === "pending").length;
     const shipOpts = getActiveShippingOptions(s);
     const shipTags = shipOpts.map(o => {
@@ -1110,7 +1293,7 @@ function enterShop(shopId) {
 }
 
 function renderStorefront(shop) {
-  const canManage = isAdmin || (currentUser && shop.sellerName === currentUser.name && shop.sellerDept === currentUser.dept);
+  const canManage = isAdmin || isMyShopOwner(shop);
   const shipOpts = getActiveShippingOptions(shop);
 
   const itemsHtml = (shop.items || []).length ? shop.items.map(item => {
@@ -1343,8 +1526,8 @@ function openCartCheckoutModal() {
       <h3 style="margin-top:0;">🛒 ตะกร้าสินค้า: ${escapeHtml(shop.shopName)}</h3>
       <form id="checkoutForm" onsubmit="openFinalOrderConfirmation(event)">
         <div class="form-group">
-          <label class="form-label">ผู้สั่งจอง (ล็อกตามบัญชีที่ล็อกอิน)</label>
-          <input class="form-control" readonly value="${escapeHtml(currentUser.name)} (${escapeHtml(currentUser.dept)})" style="background:#F3F4F6;" />
+          <label class="form-label">ผู้สั่งจอง (ล็อกตามบัญชี LINE ของคุณ)</label>
+          <input class="form-control" readonly value="${escapeHtml(currentUser.name)} (${escapeHtml(currentUser.dept)})" style="background:#E8F8EE;color:var(--line-green-dark);font-weight:600;" />
         </div>
 
         <div class="form-group">
@@ -1443,7 +1626,7 @@ function openFinalOrderConfirmation(e) {
     <div class="confirm-review-box">
       <div style="font-size:13px;margin-bottom:6px;">
         🏪 ร้านค้า: <b>${escapeHtml(shop.shopName)}</b><br>
-        👤 ผู้สั่ง: <b>${escapeHtml(currentUser.name)}</b> (${escapeHtml(currentUser.dept)})<br>
+        👤 ผู้สั่ง (LINE): <b>${escapeHtml(currentUser.name)}</b> (${escapeHtml(currentUser.dept)})<br>
         🗓 รอบรับ: <b>${escapeHtml(renderScheduleText(shop))}</b> (${escapeHtml(shop.pickupSpot)})
       </div>
       <div style="background:#fff;border-radius:12px;padding:8px 10px;margin:8px 0;">
@@ -1477,7 +1660,7 @@ async function executeFinalOrderSubmit() {
   if (!draft) return;
 
   const rec = getMemberRecord();
-  if (!currentUser || !rec || rec.kicked) { alert("กรุณาล็อกอินก่อนสั่งจอง"); return; }
+  if (!currentUser || !rec || rec.kicked) { alert("กรุณาล็อกอินผ่าน LINE ก่อนสั่งจอง"); return; }
 
   const shop = appState.shops.find(s => s.id === draft.shopId);
   if (!shop || shop.closed || !cart.items.length) return;
@@ -1501,6 +1684,7 @@ async function executeFinalOrderSubmit() {
     if (draft.orderNote) {
       initialMessages.push({
         id: "msg-" + Date.now(),
+        senderLineId: currentUser.lineUserId || "",
         senderName: currentUser.name,
         senderDept: currentUser.dept,
         roleLabel: "ผู้สั่ง",
@@ -1512,6 +1696,7 @@ async function executeFinalOrderSubmit() {
     shop.orders.push({
       id: newOrderId,
       memberId: currentUser.id,
+      lineUserId: currentUser.lineUserId || "",
       name: currentUser.name,
       dept: currentUser.dept,
       cartItems: structuredClone(cart.items),
@@ -1668,10 +1853,6 @@ function openCreateShopModal() {
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label">รหัส PIN 4 หลักสำหรับจัดการร้านนี้</label>
-          <input class="form-control" name="pin" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" required value="1234" />
-        </div>
         <button class="btn-primary" type="submit">เปิดร้านค้าและเผยแพร่</button>
       </form>
     `);
@@ -1796,9 +1977,10 @@ async function submitCreateShop(e) {
     preorderDate: isRegularShop ? "" : preorderDate,
     pickupDate: fd.get("pickupDate").trim(),
     pickupSpot: fd.get("pickupSpot").trim(),
+    sellerLineId: currentUser.lineUserId || "",
     sellerName: currentUser.name,
     sellerDept: currentUser.dept,
-    pin: fd.get("pin").trim(),
+    pin: "1234",
     closed: false,
     shippingOptions,
     modifierGroups: parseModifierGroupsFromDraft(window._draftModifierGroups),
@@ -1823,11 +2005,9 @@ function openManageShopModal(shopId, subTab = "orders") {
   const shop = appState.shops.find(s => s.id === shopId);
   if (!shop) return;
 
-  if (!isAdmin && !window._unlockedShops?.[shopId]) {
-    const pinInput = prompt("กรอกรหัส PIN 4 หลักของร้านนี้:");
-    if (pinInput !== shop.pin) { alert("รหัส PIN ไม่ถูกต้อง"); return; }
-    window._unlockedShops = window._unlockedShops || {};
-    window._unlockedShops[shopId] = true;
+  if (!isAdmin && !isMyShopOwner(shop)) {
+    alert("เฉพาะเจ้าของร้าน (บัญชี LINE ผู้เปิดร้าน) เท่านั้นที่จัดการร้านนี้ได้");
+    return;
   }
 
   let tabContent = "";
@@ -2146,12 +2326,17 @@ function copyLineSummary(shopId) {
 
 function renderMyOrders() {
   if (!currentUser) {
-    return `<div class="shop-card" style="padding:20px;text-align:center;">กรุณาล็อกอินก่อนดูรายการจองของคุณครับ<br><br><button class="btn-primary" onclick="openAuthModal('login')">เข้าสู่ระบบ / สมัครบัญชี</button></div>`;
+    return `
+      <div class="shop-card" style="padding:24px;text-align:center;">
+        <div style="font-size:15px;font-weight:700;margin-bottom:6px;">กรุณาล็อกอินด้วย LINE ก่อนดูรายการจอง</div>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;">ไม่ต้องสมัครรหัสผ่าน ระบบใช้บัญชี LINE ของคุณยืนยันตัวตนอัตโนมัติ</div>
+        <button class="btn-line" onclick="triggerLineLogin()">เข้าสู่ระบบด้วย LINE</button>
+      </div>`;
   }
   const mine = [];
   appState.shops.forEach(s => {
     (s.orders || []).forEach((o, idx) => {
-      if (o.memberId === currentUser.id || (o.name === currentUser.name && o.dept === currentUser.dept)) {
+      if (isMyOrderOwner(o)) {
         mine.push({ shop: s, order: o, orderIdx: idx });
       }
     });
@@ -2212,7 +2397,7 @@ async function cancelMyOrder(shopId, orderIdx) {
   render();
 }
 
-/* ระบบล็อกอิน & สมัครบัญชี ป้องกันการสวมรอย */
+/* Profile & Verification */
 function deptOptionsHtml(selected = "") {
   return appState.departments.map(d =>
     `<option value="${escapeHtml(d)}" ${d === selected ? "selected" : ""}>${escapeHtml(d)}</option>`
@@ -2221,193 +2406,63 @@ function deptOptionsHtml(selected = "") {
 
 function ensureVerified(callback) {
   const rec = getMemberRecord();
-  if (currentUser && rec && !rec.kicked) callback();
-  else openAuthModal("login", callback);
+  if (currentUser && rec && !rec.kicked) {
+    callback();
+  } else if (lineProfile) {
+    openCompleteLineProfileModal(callback);
+  } else {
+    triggerLineLogin();
+  }
 }
 
-function openAuthModal(mode = "login", onSuccess = null) {
-  if (onSuccess) window._afterRegister = onSuccess;
-  const needsPass = !!appState.groupPasscode && !isAdmin;
-
-  const isRegisterMode = mode === "register";
-
+function openEditMyProfileModal() {
+  if (!currentUser) { triggerLineLogin(); return; }
   openModal(`
-    <h3 style="margin-top:0;">🔐 ${isRegisterMode ? "สมัครบัญชีพนักงานใหม่" : "เข้าสู่ระบบ ตลาดนัด MJ"}</h3>
-    <div class="tabs">
-      <button class="tab-btn ${!isRegisterMode ? "active" : ""}" onclick="openAuthModal('login')">เข้าสู่ระบบ</button>
-      <button class="tab-btn ${isRegisterMode ? "active" : ""}" onclick="openAuthModal('register')">สมัครบัญชีใหม่</button>
-    </div>
-
-    ${!isRegisterMode ? `
-      <form onsubmit="submitLogin(event)">
-        <div class="form-group">
-          <label class="form-label">ชื่อ-นามสกุล / ชื่อเล่น หรือ รหัสพนักงาน</label>
-          <input class="form-control" name="loginId" required placeholder="กรอกชื่อบัญชี หรือรหัสพนักงานที่ลงทะเบียนไว้" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">PIN ส่วนตัว 4 หลัก</label>
-          <input class="form-control" type="password" name="pin" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" required placeholder="ตัวเลข 4 หลัก" />
-        </div>
-        ${needsPass ? `
-          <div class="form-group">
-            <label class="form-label">รหัสผ่านเข้ากลุ่มโรงงาน</label>
-            <input class="form-control" type="password" name="passcode" required />
-          </div>
-        ` : ""}
-        <button class="btn-primary" type="submit">เข้าสู่ระบบ</button>
-      </form>
-    ` : `
-      <form onsubmit="submitRegisterNew(event)">
-        <div class="form-group">
-          <label class="form-label">ชื่อ-นามสกุล / ชื่อเล่น (ห้ามใช้ชื่อซ้ำกับคนอื่น)</label>
-          <input class="form-control" name="name" required placeholder="เช่น คุณอัญญา" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">รหัสพนักงาน (ถ้ามี)</label>
-          <input class="form-control" name="empCode" placeholder="เช่น MJ-015" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">แผนก</label>
-          <select class="form-control" name="dept" required>${deptOptionsHtml(currentUser?.dept || "")}</select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">ตั้ง PIN ส่วนตัว 4 หลัก (ใช้ล็อกอินทุกครั้ง)</label>
-          <input class="form-control" type="password" name="pin" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" required placeholder="ตัวเลข 4 หลัก" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">ยืนยัน PIN 4 หลักอีกครั้ง</label>
-          <input class="form-control" type="password" name="pinConfirm" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" required placeholder="กรอก PIN ซ้ำอีกครั้ง" />
-        </div>
-        ${needsPass ? `
-          <div class="form-group">
-            <label class="form-label">รหัสผ่านเข้ากลุ่มโรงงาน</label>
-            <input class="form-control" type="password" name="passcode" required />
-          </div>
-        ` : ""}
-        <button class="btn-line" type="submit">สมัครบัญชีและเข้าสู่ระบบ</button>
-      </form>
-    `}
+    <h3 style="margin-top:0;">👤 แก้ไขชื่อเรียกและแผนก</h3>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:-6px;">
+      ผูกกับบัญชี LINE ของคุณเรียบร้อยแล้ว (เปลี่ยนได้เฉพาะชื่อที่แสดงในตลาดนัดและแผนก)
+    </p>
+    <form onsubmit="submitEditMyProfile(event)">
+      <div class="form-group">
+        <label class="form-label">ชื่อที่ใช้แสดงในตลาดนัด</label>
+        <input class="form-control" name="name" required value="${escapeHtml(currentUser.name)}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">แผนก</label>
+        <select class="form-control" name="dept" required>${deptOptionsHtml(currentUser.dept)}</select>
+      </div>
+      <button class="btn-primary" type="submit">บันทึกข้อมูล</button>
+    </form>
+    <button class="btn-danger" style="width:100%;margin-top:10px;" onclick="logoutUser()">ออกจากระบบ LINE</button>
   `);
 }
 
-async function submitLogin(e) {
+async function submitEditMyProfile(e) {
   e.preventDefault();
-  const fd = new FormData(e.target);
-  const loginId = (fd.get("loginId") || "").trim().toLowerCase();
-  const pin = (fd.get("pin") || "").trim();
-  const passcode = (fd.get("passcode") || "").trim();
-
-  if (!/^[0-9]{4}$/.test(pin)) { alert("กรุณากรอก PIN เป็นตัวเลข 4 หลัก"); return; }
-  if (appState.groupPasscode && !isAdmin && passcode !== appState.groupPasscode) {
-    alert("รหัสผ่านเข้ากลุ่มโรงงานไม่ถูกต้อง");
-    return;
-  }
-
-  const found = appState.members.find(m =>
-    m.name.toLowerCase() === loginId ||
-    (m.empCode && m.empCode.toLowerCase() === loginId)
-  );
-
-  if (!found) {
-    alert("ไม่พบบัญชีนี้ในระบบ กรุณาเลือกแท็บ 'สมัครบัญชีใหม่' เพื่อสร้างบัญชีของคุณก่อนครับ");
-    return;
-  }
-  if (found.kicked && !isAdmin) {
-    alert("บัญชีนี้ถูกผู้ดูแลระบบระงับสิทธิ์แล้ว");
-    return;
-  }
-  if (found.pin !== pin && !isAdmin) {
-    alert("รหัส PIN ไม่ถูกต้อง! หากลืม PIN ให้แจ้ง Admin เพื่อรีเซ็ต PIN ครับ");
-    return;
-  }
-
-  currentUser = {
-    id: found.id,
-    name: found.name,
-    dept: found.dept,
-    empCode: found.empCode || "",
-    pin: found.pin
-  };
-  closeModal();
-  saveLocal();
-  render();
-  checkNotifications();
-  showToast(`ยินดีต้อนรับ ${found.name} (${found.dept})`);
-
-  if (typeof window._afterRegister === "function") {
-    const fn = window._afterRegister;
-    window._afterRegister = null;
-    fn();
-  }
-}
-
-async function submitRegisterNew(e) {
-  e.preventDefault();
+  if (!currentUser) return;
   const fd = new FormData(e.target);
   const name = (fd.get("name") || "").trim();
-  const empCode = (fd.get("empCode") || "").trim();
   const dept = fd.get("dept");
-  const pin = (fd.get("pin") || "").trim();
-  const pinConfirm = (fd.get("pinConfirm") || "").trim();
-  const passcode = (fd.get("passcode") || "").trim();
-
-  if (!/^[0-9]{4}$/.test(pin)) { alert("กรุณาตั้ง PIN เป็นตัวเลข 4 หลัก"); return; }
-  if (pin !== pinConfirm) { alert("PIN ทั้งสองช่องไม่ตรงกัน"); return; }
-  if (appState.groupPasscode && !isAdmin && passcode !== appState.groupPasscode) {
-    alert("รหัสผ่านเข้ากลุ่มโรงงานไม่ถูกต้อง");
-    return;
+  const mem = getMemberRecord();
+  if (mem) {
+    mem.name = name;
+    mem.dept = dept;
   }
-
-  const nameTaken = appState.members.some(m => m.name.toLowerCase() === name.toLowerCase());
-  if (nameTaken) {
-    alert("มีผู้ใช้งานชื่อนี้ในระบบแล้ว! หากเป็นบัญชีของคุณให้ไปที่แท็บ 'เข้าสู่ระบบ' แล้วกรอก PIN ส่วนตัวครับ");
-    return;
-  }
-
-  if (empCode) {
-    const codeTaken = appState.members.some(m => m.empCode && m.empCode.toLowerCase() === empCode.toLowerCase());
-    if (codeTaken) {
-      alert("รหัสพนักงานนี้ถูกใช้งานแล้ว");
-      return;
-    }
-  }
-
-  if (appState.members.filter(m => !m.kicked).length >= MAX_MEMBERS) {
-    alert("สมาชิกครบ 200 คนแล้ว");
-    return;
-  }
-
-  const newMem = {
-    id: "m-" + Date.now(),
-    name,
-    empCode,
-    dept,
-    pin,
-    kicked: false
-  };
-  appState.members.push(newMem);
-  currentUser = {
-    id: newMem.id,
-    name: newMem.name,
-    dept: newMem.dept,
-    empCode: newMem.empCode,
-    pin: newMem.pin
-  };
-
+  currentUser.name = name;
+  currentUser.dept = dept;
   closeModal();
   await pushToSheet();
-  showToast(`สมัครบัญชีสำเร็จ ยินดีต้อนรับ ${name}`);
-
-  if (typeof window._afterRegister === "function") {
-    const fn = window._afterRegister;
-    window._afterRegister = null;
-    fn();
-  }
+  showToast("อัปเดตข้อมูลเรียบร้อยแล้ว");
 }
 
 function logoutUser() {
+  if (liffReady && typeof liff !== "undefined" && liff.isLoggedIn()) {
+    liff.logout();
+  }
   currentUser = null;
+  lineProfile = null;
   localStorage.removeItem("mj_current_user");
+  closeModal();
   render();
 }
 
@@ -2446,20 +2501,20 @@ function openAdminDashboard(subTab = "members") {
       <div style="font-size:13px;margin-bottom:8px;">สมาชิกทั้งหมด: <b>${activeCount} / ${MAX_MEMBERS} คน</b></div>
       ${appState.members.length ? appState.members.map(m => `
         <div class="list-row">
-          <div>
-            <b>${escapeHtml(m.name)}</b> ${m.empCode ? `<span style="color:var(--gold-dark);">(${escapeHtml(m.empCode)})</span>` : ""} · ${escapeHtml(m.dept)}
-            <div style="font-size:11.5px;color:${m.kicked ? "var(--danger)" : "var(--line-green-dark)"};">
-              ${m.kicked ? "ถูกระงับสิทธิ์แล้ว" : "ใช้งานอยู่"} · PIN: ${escapeHtml(m.pin || "-")}
+          <div style="display:flex;align-items:center;gap:8px;">
+            ${m.pictureUrl ? `<img src="${m.pictureUrl}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;" />` : ""}
+            <div>
+              <b>${escapeHtml(m.name)}</b> · ${escapeHtml(m.dept)}
+              <div style="font-size:11px;color:${m.kicked ? "var(--danger)" : "var(--line-green-dark)"};">
+                ${m.kicked ? "ถูกระงับสิทธิ์แล้ว" : "✅ ผูกบัญชี LINE แล้ว"}
+              </div>
             </div>
           </div>
-          <div style="display:flex;gap:5px;">
-            <button class="btn-chip" onclick="resetMemberPin('${m.id}')">รีเซ็ต PIN</button>
-            ${m.kicked
-              ? `<button class="btn-chip" onclick="setMemberKick('${m.id}', false)">ดึงกลับ</button>`
-              : `<button class="btn-danger" onclick="setMemberKick('${m.id}', true)">เตะออก</button>`}
-          </div>
+          ${m.kicked
+            ? `<button class="btn-chip" onclick="setMemberKick('${m.id}', false)">ดึงกลับ</button>`
+            : `<button class="btn-danger" onclick="setMemberKick('${m.id}', true)">เตะออก</button>`}
         </div>
-      `).join("") : `<div style="font-size:13px;color:var(--text-muted);">ยังไม่มีรายชื่อสมาชิกที่ลงทะเบียน</div>`}
+      `).join("") : `<div style="font-size:13px;color:var(--text-muted);">ยังไม่มีรายชื่อสมาชิกที่ล็อกอินผ่าน LINE</div>`}
     `;
   } else if (subTab === "depts") {
     bodyHtml = `
@@ -2505,27 +2560,13 @@ function openAdminDashboard(subTab = "members") {
   `);
 }
 
-async function resetMemberPin(memberId) {
-  const m = appState.members.find(x => x.id === memberId);
-  if (!m) return;
-  const nextPin = prompt(`ตั้ง PIN ใหม่ 4 หลักให้ "${m.name}":`, m.pin || "1234");
-  if (!nextPin || !/^[0-9]{4}$/.test(nextPin.trim())) {
-    alert("กรุณากรอก PIN เป็นตัวเลข 4 หลัก");
-    return;
-  }
-  m.pin = nextPin.trim();
-  await pushToSheet();
-  alert(`รีเซ็ต PIN ของ "${m.name}" เป็น ${m.pin} แล้ว`);
-  openAdminDashboard("members");
-}
-
 async function setMemberKick(memberId, kick) {
   const m = appState.members.find(x => x.id === memberId);
   if (!m) return;
   m.kicked = kick;
   if (kick && confirm("ต้องการยกเลิกออเดอร์ที่ยังไม่รับของของสมาชิกคนนี้ด้วยหรือไม่?")) {
     appState.shops.forEach(s => {
-      s.orders = (s.orders || []).filter(o => !(o.memberId === m.id || (o.name === m.name && o.dept === m.dept && !o.received)));
+      s.orders = (s.orders || []).filter(o => !(o.lineUserId === m.lineUserId || (o.memberId === m.id && !o.received)));
     });
   }
   await pushToSheet();
@@ -2575,6 +2616,31 @@ function exitAdmin() {
   render();
 }
 
+function openLiffConfigModal() {
+  openModal(`
+    <h3 style="margin-top:0;">💚 ตั้งค่าล็อกอินผ่าน LINE (LIFF ID)</h3>
+    <p style="font-size:12.5px;color:var(--text-muted);">
+      นำ <b>LIFF ID</b> ที่สร้างจาก LINE Developers Console (เช่น <code>200xxxxxxx-xxxxxxxx</code>) มาวางด้านล่าง เพื่อให้พนักงานกดล็อกอินด้วยบัญชี LINE ของตัวเองได้ทันที
+    </p>
+    <form onsubmit="submitLiffConfig(event)">
+      <div class="form-group">
+        <label class="form-label">LINE LIFF ID</label>
+        <input class="form-control" name="liffId" required value="${escapeHtml(liffId)}" placeholder="200xxxxxxx-xxxxxxxx" />
+      </div>
+      <button class="btn-line" type="submit">บันทึก LIFF ID และเชื่อมต่อ LINE</button>
+    </form>
+  `);
+}
+
+async function submitLiffConfig(e) {
+  e.preventDefault();
+  liffId = new FormData(e.target).get("liffId").trim();
+  localStorage.setItem("mj_liff_id", liffId);
+  closeModal();
+  await initLineLiff();
+  render();
+}
+
 function openSheetConfigModal() {
   openModal(`
     <h3 style="margin-top:0;">เชื่อมต่อ Google Sheets แบบ Real-time</h3>
@@ -2604,10 +2670,13 @@ async function submitSheetConfig(e) {
 
 loadLocal();
 render();
-if (gasUrl) {
-  pullFromSheet(false);
-  setInterval(() => pullFromSheet(true), 5000);
-}
+(async () => {
+  if (gasUrl) {
+    await pullFromSheet(false);
+    setInterval(() => pullFromSheet(true), 5000);
+  }
+  await initLineLiff();
+})();
 </script>
 </body>
 </html>
